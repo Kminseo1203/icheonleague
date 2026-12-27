@@ -81,6 +81,10 @@ async function render(){
 }
 $('#site-header').innerHTML=`<div class="topbar"><div class="container"><a href="https://www.instagram.com/2000.league/">인스타그램 @2000.league</a><button id="login">Google 로그인</button></div></div><header class="site-header"><div class="container header-inner"><a class="brand" href="index.html"><img src="assets/img/logo.svg" width="36" alt=""><span class="brand-text"><strong>이천 리그</strong><small>ICHEON LEAGUE</small></span></a><nav class="site-nav">${NAV.map(([k,l])=>`<a class="nav-link${k===page?' active':''}" href="${k}.html">${l}</a>`).join('')}</nav></div></header>`;
 $('#site-footer').innerHTML='<footer class="site-footer"><div class="container">© ICHEON LEAGUE</div></footer>';
+// 내용이 짧아도 푸터가 화면 맨 아래에 붙게 합니다.
+document.head.insertAdjacentHTML('beforeend',`<style>body{min-height:100vh;min-height:100dvh;margin:0!important;padding-bottom:0!important}
+#site-footer{position:sticky;top:100vh;top:100dvh;margin:0}
+#site-footer .site-footer{margin-bottom:0;padding-top:22px;padding-bottom:22px}</style>`);
 $('#login').onclick=async()=>{if(!ready)return alert('Firebase 설정 후 사용할 수 있습니다.');
   if(!user)return privacy();
   try{await au.signOut(auth)}catch(e){alert('로그아웃하지 못했습니다.')}};

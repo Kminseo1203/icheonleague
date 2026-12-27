@@ -1,5 +1,6 @@
 import {ready,fs,au,db,auth,ADMIN} from './firebase.js';
 import './animations.js';
+import './extra.js';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const REF='https://seoyeongjun658-boop.github.io/Icheon-League2027/';

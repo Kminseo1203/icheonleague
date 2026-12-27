@@ -82,18 +82,36 @@ $('#login').onclick=async()=>{if(!ready)return alert('Firebase 설정 후 사용
   if(!user)return privacy();
   try{await au.signOut(auth)}catch(e){alert('로그아웃하지 못했습니다.')}};
 function privacy(){
-  const d=document.createElement('dialog');
-  d.style.cssText='max-width:520px;width:90%;max-height:85vh;overflow:auto;border:0;border-radius:14px;padding:24px;background:#fff;color:#191f28;text-align:left;line-height:1.6';
-  d.innerHTML=`<h2>개인정보 처리방침 (관리자 로그인)</h2>
-  <p>로그인은 등록된 관리자만 사용합니다. 일반 방문자는 로그인 없이 볼 수 있습니다.</p>
-  <p><b>수집 항목</b><br>Google 계정의 이름, 이메일, 프로필 정보, 사용자 식별번호. Google Firebase가 로그인 처리 중 접속 기록(IP 등)을 남길 수 있습니다.</p>
-  <p><b>이용 목적</b><br>관리자 권한 확인</p>
-  <p><b>보관 기간</b><br>관리자 해제 후 삭제를 요청하거나 사이트 운영이 끝날 때까지</p>
-  <p><b>외부 서비스</b><br>Google Firebase (국외 서버일 수 있음)</p>
-  <p><b>이용자의 권리</b><br>동의를 거부할 수 있으며 이 경우 로그인할 수 없습니다. 열람, 정정, 삭제는 ${ADMIN} 으로 요청해 주세요.</p>
-  <p><label><input type="checkbox" class="c"> 개인정보 수집·이용에 동의합니다. (필수)</label><br>
-  <label><input type="checkbox" class="c"> 만 14세 이상입니다. (필수)</label></p>
-  <button class="btn ok" disabled>동의하고 Google 로그인</button> <button class="btn btn-ghost no">취소</button>`;
+  if(!$('#pv-style'))document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap"><style id="pv-style">
+.pv{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(560px,calc(100% - 32px));height:fit-content;max-height:min(760px,calc(100dvh - 32px));padding:0;border:0;border-radius:16px;overflow:hidden;background:#fff;color:#191f28;font-family:'IBM Plex Sans KR',system-ui,sans-serif;text-align:left;box-shadow:0 24px 64px rgba(2,12,27,.28)}
+.pv[open]{display:flex;flex-direction:column}
+.pv::backdrop{background:rgba(15,23,42,.6)}
+.pv header{padding:26px 28px 18px;border-bottom:1px solid #e5e8eb}
+.pv h2{margin:0 0 6px;font-size:21px;line-height:1.35}
+.pv header p{margin:0;color:#6b7684;font-size:14px;line-height:1.6;word-break:keep-all}
+.pv .body{overflow:auto;min-height:0;padding:4px 28px}
+.pv dl{margin:0}
+.pv dl div{display:grid;grid-template-columns:96px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid #f2f4f6;font-size:14px;line-height:1.7}
+.pv dt{font-weight:700}
+.pv dd{margin:0;color:#4e5968;word-break:keep-all;overflow-wrap:anywhere}
+.pv footer{padding:18px 28px 24px;border-top:1px solid #e5e8eb;background:#f9fafb}
+.pv label{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;font-weight:500;cursor:pointer}
+.pv input{width:18px;height:18px;margin:0;accent-color:#1b64da}
+.pv .acts{display:flex;gap:8px;margin-top:16px}
+.pv button{font:700 15px 'IBM Plex Sans KR',system-ui,sans-serif;padding:13px 18px;border-radius:10px;border:1px solid #d1d6db;background:#fff;color:#4e5968;cursor:pointer}
+.pv button.ok{flex:1;border-color:#1b64da;background:#1b64da;color:#fff}
+.pv button.ok:disabled{border-color:#e5e8eb;background:#e5e8eb;color:#8b95a1;cursor:not-allowed}
+@media(max-width:480px){.pv dl div{grid-template-columns:1fr;gap:4px}.pv header,.pv footer,.pv .body{padding-left:20px;padding-right:20px}}
+</style>`);
+  const d=document.createElement('dialog');d.className='pv';
+  const rows=[['수집 항목','Google 계정의 이름, 이메일, 프로필 정보, 사용자 식별번호. Google Firebase가 로그인 처리 중 접속 기록(IP 등)을 남길 수 있습니다.'],
+    ['이용 목적','관리자 권한 확인'],['보관 기간','관리자 해제 후 삭제를 요청하거나 사이트 운영이 끝날 때까지'],['외부 서비스','Google Firebase (국외 서버일 수 있음)'],
+    ['이용자의 권리',`동의를 거부할 수 있으며 이 경우 로그인할 수 없습니다. 열람, 정정, 삭제는 ${ADMIN} 으로 요청해 주세요.`]];
+  d.innerHTML=`<header><h2>개인정보 처리방침</h2><p>관리자 로그인 안내입니다. 일반 방문자는 로그인 없이 이용할 수 있습니다.</p></header>
+  <div class="body"><dl>${rows.map(([t,v])=>`<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl></div>
+  <footer><label><input type="checkbox" class="c">개인정보 수집·이용에 동의합니다. (필수)</label>
+  <label><input type="checkbox" class="c">만 14세 이상입니다. (필수)</label>
+  <div class="acts"><button class="no">취소</button><button class="ok" disabled>동의하고 Google 로그인</button></div></footer>`;
   const ok=d.querySelector('.ok'),boxes=[...d.querySelectorAll('.c')];
   boxes.forEach(c=>c.onchange=()=>ok.disabled=!boxes.every(x=>x.checked));
   d.querySelector('.no').onclick=()=>d.close();

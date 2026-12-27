@@ -328,7 +328,7 @@ ul { list-style: none; }
 .post-view{background:#fff;border-top:2px solid var(--navy);padding:20px;overflow-wrap:anywhere}.post-view .body{white-space:pre-wrap;margin-top:16px;min-height:120px}
 .edit textarea{flex-basis:100%;width:100%;padding:12px;border:1px solid var(--line);border-radius:6px;font:inherit}
 #post input{flex-basis:100%}
-.welcome{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;background:var(--navy);color:#fff;text-align:center}.welcome h2{color:#fff;font-size:32px}.welcome img{width:88px}.welcome p{margin:12px 0 24px}
+.welcome{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;background:#f8fafc;color:#475569;text-align:center}.welcome h2{color:#0f172a;font-size:32px;margin-top:16px}.welcome img{width:110px}.welcome p{margin:12px 0 24px}
 @media(max-width:640px){
  .topbar .container{justify-content:space-between;gap:8px}
  .site-nav{justify-content:flex-start}.visual{padding:48px 0 40px}

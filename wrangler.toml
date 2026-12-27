@@ -1,6 +1,6 @@
 # Cloudflare Workers 배포 설정 (정적 애셋 호스팅)
 # 사용법: npx wrangler deploy
-name = "icheon-league"
+name = "icheonleague"
 compatibility_date = "2024-12-01"
 
 [assets]

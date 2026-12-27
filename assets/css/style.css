@@ -318,3 +318,22 @@ ul { list-style: none; }
 .notice{margin-top:16px;padding:12px;background:var(--blue-soft)}.data-table td{white-space:normal;word-break:keep-all}
 @media(max-width:640px){.header-inner{flex-wrap:wrap;height:auto!important}.site-nav{flex-basis:100%}}
 .cards img{border-radius:50%;object-fit:cover;border:1px solid var(--line);background:#fff}
+
+.board{list-style:none;padding:0;margin:8px 0;background:#fff;border-top:2px solid var(--navy)}
+.board li{display:grid;grid-template-columns:60px minmax(0,1fr) 120px 110px;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--line);text-align:center}
+.board .head{font-weight:700;background:var(--blue-soft)}.board .empty{display:block}
+.board .title{text-align:left;background:none;border:0;padding:0;font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board button.title{cursor:pointer;font-weight:600}
+.board-bar,.board-pages{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}.board-pages{justify-content:center;flex-wrap:wrap}
+.post-view{background:#fff;border-top:2px solid var(--navy);padding:20px;overflow-wrap:anywhere}.post-view .body{white-space:pre-wrap;margin-top:16px;min-height:120px}
+.edit textarea{flex-basis:100%;width:100%;padding:12px;border:1px solid var(--line);border-radius:6px;font:inherit}
+#post input{flex-basis:100%}
+.welcome{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;background:var(--navy);color:#fff;text-align:center}.welcome h2{color:#fff;font-size:32px}.welcome img{width:88px}.welcome p{margin:12px 0 24px}
+@media(max-width:640px){
+ .topbar .container{justify-content:space-between;gap:8px}
+ .site-nav{justify-content:flex-start}.visual{padding:48px 0 40px}
+ .edit>*{flex:1 1 100%;min-width:0}.edit input,.edit select,.edit textarea{font-size:16px}
+ .board .head{display:none}.board li{grid-template-columns:auto 1fr;text-align:left}
+ .board .no{display:none}.board .title{grid-column:1/-1}.board .date{text-align:right}
+ .data-table{min-width:0!important;font-size:12px}.data-table th,.data-table td{padding:8px 4px!important}
+}

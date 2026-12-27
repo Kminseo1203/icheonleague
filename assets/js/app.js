@@ -79,7 +79,7 @@ async function render(){
     if(!admin)b.set(fs.doc(db,'users',user.uid),{last:fs.serverTimestamp(),post:ref.id});
     await b.commit();writing=false;pageNo=1});
 }
-$('#site-header').innerHTML=`<div class="topbar"><div class="container"><a href="https://www.instagram.com/2000.league/">인스타그램 @2000.league</a><button id="login">Google 로그인</button></div></div><header class="site-header"><div class="container header-inner"><a class="brand" href="index.html"><img src="assets/img/logo.svg" width="36" alt=""><span class="brand-text"><strong>이천 리그</strong><small>ICHEON LEAGUE</small></span></a><nav class="site-nav">${NAV.map(([k,l])=>`<a class="nav-link${k===page?' active':''}" href="${k}.html">${l}</a>`).join('')}</nav></div></header>`;
+$('#site-header').innerHTML=`<div class="topbar"><div class="container"><a href="https://www.instagram.com/2000.league/">인스타그램 @2000.league</a><button id="login">Google 로그인</button></div></div><header class="site-header"><div class="container header-inner"><a class="brand" href="index.html"><img src="assets/img/logo.png" width="36" alt=""><span class="brand-text"><strong>이천 리그</strong><small>ICHEON LEAGUE</small></span></a><nav class="site-nav">${NAV.map(([k,l])=>`<a class="nav-link${k===page?' active':''}" href="${k}.html">${l}</a>`).join('')}</nav></div></header>`;
 $('#site-footer').innerHTML='<footer class="site-footer"><div class="container">© ICHEON LEAGUE</div></footer>';
 // 내용이 짧아도 푸터가 화면 맨 아래에 붙게 합니다.
 document.head.insertAdjacentHTML('beforeend',`<style>body{min-height:100vh;min-height:100dvh;margin:0!important;padding-bottom:0!important}
@@ -140,7 +140,7 @@ function privacy(){
   document.body.append(d);d.showModal();
 }
 function welcome(u){const o=document.createElement('div');o.className='welcome';o.setAttribute('role','dialog');
-  o.innerHTML=`<div><img src="assets/img/logo.svg" alt=""><h2>환영합니다</h2><p>${esc(u.displayName||'회원')} 님, 이천 리그에 오신 것을 환영합니다.</p><button class="btn">시작하기</button></div>`;
+  o.innerHTML=`<div><img src="assets/img/logo.png" alt=""><h2>환영합니다</h2><p>${esc(u.displayName||'회원')} 님, 이천 리그에 오신 것을 환영합니다.</p><button class="btn">시작하기</button></div>`;
   o.querySelector('button').onclick=()=>o.remove();document.body.append(o);}
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-open],[data-write],[data-page-no]');

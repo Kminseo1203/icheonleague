@@ -105,6 +105,11 @@ function privacy(){
 .pv button.ok{flex:1;border-color:#1b64da;background:#1b64da;color:#fff}
 .pv button.ok:disabled{border-color:#e5e8eb;background:#e5e8eb;color:#8b95a1;cursor:not-allowed}
 @media(max-width:480px){.pv dl div{grid-template-columns:1fr;gap:4px}.pv header,.pv footer,.pv .body{padding-left:20px;padding-right:20px}}
+
+.pv fieldset{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin:16px 0 0;padding:0;border:0}
+.pv legend{padding:0;margin-bottom:8px;font-size:14px;font-weight:700}
+.pv select{width:100%;min-width:0;height:46px;padding:0 12px;border:1px solid #d1d6db;border-radius:10px;background:#fff;color:#191f28;font:500 15px 'IBM Plex Sans KR',system-ui,sans-serif;cursor:pointer}
+.pv select:focus-visible{outline:2px solid #1b64da;outline-offset:1px;border-color:#1b64da}
 </style>`);
   const d=document.createElement('dialog');d.className='pv';
   const rows=[['수집 항목','Google 계정의 이름, 이메일, 프로필 정보, 사용자 식별번호. Google Firebase가 로그인 처리 중 접속 기록(IP 등)을 남길 수 있습니다.'],
@@ -113,16 +118,18 @@ function privacy(){
   d.innerHTML=`<header><h2>개인정보 처리방침</h2><p>만 14세 이상만 로그인할 수 있습니다. 읽기는 로그인 없이 가능합니다.</p></header>
   <div class="body"><dl>${rows.map(([t,v])=>`<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl></div>
   <footer><label><input type="checkbox" class="c">개인정보 수집·이용에 동의합니다. (필수)</label>
-  <label>생년월일 <input type="date" class="birth" style="width:auto;height:auto"></label>
+  <fieldset><legend>생년월일</legend>${[['y','연도','년',Array.from({length:80},(_,i)=>new Date().getFullYear()-i)],['m','월','월',Array.from({length:12},(_,i)=>i+1)],['d','일','일',Array.from({length:31},(_,i)=>i+1)]].map(([k,t,u,a])=>`<select class="${k}" aria-label="${t}"><option value="">${t}</option>${a.map(v=>`<option value="${v}">${v}${u}</option>`).join('')}</select>`).join('')}</fieldset>
   <div class="acts"><button class="no">취소</button><button class="ok" disabled>동의하고 Google 로그인</button></div></footer>`;
-  const ok=d.querySelector('.ok'),agree=d.querySelector('.c'),birth=d.querySelector('.birth');
-  agree.onchange=birth.onchange=()=>ok.disabled=!(agree.checked&&birth.value);
+  const ok=d.querySelector('.ok'),agree=d.querySelector('.c'),[y,m,day]=['.y','.m','.d'].map(x=>d.querySelector(x));
+  const birth=()=>{const t=new Date(y.value,m.value-1,day.value); // 2월 30일 같은 없는 날짜는 제외
+    return y.value&&m.value&&day.value&&t.getDate()===+day.value?t:null};
+  [agree,y,m,day].forEach(el=>el.onchange=()=>ok.disabled=!(agree.checked&&birth()));
   d.querySelector('.no').onclick=()=>d.close();
   d.onclose=()=>d.remove();
   ok.onclick=async()=>{
     const limit=new Date();limit.setFullYear(limit.getFullYear()-14);
     let blocked=false;try{blocked=!!localStorage.getItem('il_u14')}catch{}
-    if(blocked||new Date(birth.value+'T00:00')>limit){try{localStorage.setItem('il_u14','1')}catch{}
+    if(blocked||birth()>limit){try{localStorage.setItem('il_u14','1')}catch{}
       d.close();return alert('만 14세 미만은 가입할 수 없습니다. 글 읽기는 그대로 이용할 수 있어요.')}
     const login=au.signInWithPopup(auth,new au.GoogleAuthProvider());d.close();
     try{welcome((await login).user)}catch(e){alert('로그인하지 못했습니다.')}};

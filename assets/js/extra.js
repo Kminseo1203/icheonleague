@@ -1,4 +1,4 @@
-// app.js 맨 위에 import './extra.js';  (관리 페이지: 관리자·가입·밴 / 구단: 명단·라인업 / 뉴스)
+// app.js 맨 위에 import './extra.js';  (관리 페이지: 일반 관리자 / 구단: 명단·라인업 / 뉴스)
 import {ready,fs,au,db,auth,ADMIN} from './firebase.js';
 
 const page=document.body.dataset.page, view=document.querySelector('#view');
@@ -8,21 +8,33 @@ const POS=['투수','포수','1루수','2루수','3루수','유격수','좌익�
 const CATS=['리그 소식','경기 결과','인터뷰','공지'];
 const box=document.createElement('div');box.className=view.className;view.after(box);
 if(page==='news')view.style.display='none';
-let user=null,main=false,admin=false,myIp='',cat='전체';
+let main=false,admin=false,cat='전체';
 
 const style=document.createElement('style');
 style.textContent=`
-body>#blocked{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#111;color:#fff;text-align:center;padding:24px}
-body.banned>*:not(#blocked){display:none!important}
-.news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
-.news-card{color:inherit;text-decoration:none;display:block}
-.news-card.lead{grid-column:1/-1}
-.news-card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}
-.news-card.lead img{max-height:420px}
-.news-view{max-width:760px;margin:auto}
-.news-view img{max-width:100%}
-.news-view .body{white-space:pre-wrap;line-height:1.8}
-.edit textarea{width:100%}`;
+.news-bar{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:16px;border-bottom:1px solid #e5e8eb;margin-bottom:24px}
+.news-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.news-card{display:flex;flex-direction:column;color:#191f28;text-decoration:none;background:#fff;border:1px solid #e5e8eb;border-radius:14px;overflow:hidden;transition:border-color .2s}
+.news-card:hover,.news-card:focus-visible{border-color:#3182f6}
+.news-card img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.news-card div{padding:16px 18px}
+.news-card h3{margin:0 0 8px;font-size:18px;line-height:1.4}
+.news-card .meta{margin:0;color:#6b7684;font-size:13px}
+@media(min-width:760px){.news-card.lead{grid-column:1/-1;flex-direction:row;align-items:center}
+.news-card.lead img{width:58%}.news-card.lead div{padding:28px}.news-card.lead h3{font-size:28px}}
+.news-empty{grid-column:1/-1;text-align:center;padding:64px 16px;background:#fff;border:1px dashed #d1d6db;border-radius:14px;color:#6b7684}
+.news-write{margin-bottom:24px}
+.news-write summary{display:inline-block;cursor:pointer;list-style:none;background:#3182f6;color:#fff;font-weight:700;font-size:14px;padding:10px 18px;border-radius:10px}
+.news-write summary::-webkit-details-marker{display:none}
+.news-form{display:grid;gap:14px;max-width:760px;margin-top:12px;background:#fff;border:1px solid #e5e8eb;border-radius:14px;padding:24px}
+.news-form label{display:grid;gap:6px;font-weight:700;font-size:14px;color:#333d4b}
+.news-form :is(input,select,textarea){box-sizing:border-box;width:100%;font:inherit;font-weight:400;padding:11px 12px;border:1px solid #d1d6db;border-radius:10px;background:#fff;color:#191f28}
+.news-form textarea{resize:vertical}
+.news-form .btn{justify-self:end}
+.news-preview{max-width:240px;border-radius:10px}
+.news-view{max-width:760px;margin:auto;background:#fff;border:1px solid #e5e8eb;border-radius:14px;padding:clamp(20px,4vw,40px)}
+.news-view img{max-width:100%;border-radius:10px}
+.news-view .body{white-space:pre-wrap;line-height:1.8;margin:20px 0}`;
 document.head.append(style);
 
 const ref=(c,id)=>fs.doc(db,c,id);
@@ -41,19 +53,10 @@ function onSubmit(sel,fn){const f=box.querySelector(sel);if(!f)return;
 // ---- 홈: 최고 관리자 전용 ----
 async function home(){
   if(!main){box.innerHTML='<p class="notice">최고 관리자만 볼 수 있는 페이지입니다. 관리자 계정으로 로그인하세요.</p>';return}
-  const [ads,mem,bans,ips]=await Promise.all(['admins','members','bans','ipbans'].map(c=>list(c)));
+  const ads=await list('admins');
   box.innerHTML=sec('일반 관리자',table(['이메일',''],ads.map(a=>[esc(a.id),btn('del-admins',a.id,'해제')]))
-      +'<form class="edit" id="adm"><input name="email" type="email" placeholder="Google 이메일" required><button class="btn btn-sm">관리자 등록</button></form>')
-    +sec(`가입 현황 (${mem.length}명)`,table(['이름','이메일','가입일','최근 접속','IP',''],mem.map(m=>[esc(m.name),esc(m.id),day(m.joinedAt),day(m.lastAt),esc(m.ip||'-'),
-      m.id===ADMIN?'':btn('ban',m.id,'이메일 밴')+(m.ip?btn('ipban',m.ip,'IP 밴'):'')])))
-    +sec('차단 목록',table(['구분','대상',''],[...bans.map(b=>['이메일',esc(b.id),btn('del-bans',b.id,'밴 해제')]),...ips.map(b=>['IP',esc(b.id),btn('del-ipbans',b.id,'밴 해제')])])
-      +'<form class="edit" id="banf"><input name="target" placeholder="차단할 이메일 또는 IP" required><button class="btn btn-sm">차단</button></form>');
+    +'<form class="edit" id="adm"><input name="email" type="email" placeholder="Google 이메일" required><button class="btn btn-sm">관리자 등록</button></form>');
   onSubmit('#adm',f=>fs.setDoc(ref('admins',f.email.value.trim().toLowerCase()),{createdAt:fs.serverTimestamp()}));
-  onSubmit('#banf',f=>{const t=f.elements.target.value.trim().toLowerCase();return ban(t.includes('@')?'bans':'ipbans',t)});
-}
-function ban(c,id){
-  if(id===ADMIN||(c==='ipbans'&&id===myIp))throw new Error('본인(최고 관리자)은 차단할 수 없습니다.');
-  return fs.setDoc(ref(c,id),{createdAt:fs.serverTimestamp()});
 }
 
 // ---- 참가 구단: 명단과 라인업 ----
@@ -92,9 +95,18 @@ async function news(){
     box.innerHTML=sec('뉴스',n?`<article class="news-view"><h2>${esc(n.title)}</h2>${meta(n)}${pic(n)}<div class="body">${esc(n.body)}</div><p><a class="btn btn-sm" href="#">목록</a> ${admin?btn('del-news',id,'삭제'):''}</p></article>`:'<p>삭제된 기사입니다. <a href="#">목록</a></p>');return}
   const all=await list('news',fs.orderBy('createdAt','desc'),fs.limit(30));
   const items=all.filter(n=>cat==='전체'||(n.cat||CATS[0])===cat);
-  box.innerHTML=sec('뉴스',`<p>${['전체',...CATS].map(c=>`<button class="tab${c===cat?' active':''}" data-act="cat" data-id="${c}">${c}</button>`).join(' ')}</p>
-    <div class="news-grid">${items.map((n,i)=>`<a class="news-card${i?'':' lead'}" href="#${esc(n.id)}">${pic(n)}<h3>${esc(n.title)}</h3>${meta(n)}</a>`).join('')||'<p>아직 기사가 없습니다.</p>'}</div>`
-    +(admin?`<form class="edit" id="nw2"><select name="cat">${opts(CATS)}</select><input name="title" placeholder="제목" maxlength="80" required><textarea name="body" rows="8" placeholder="본문" maxlength="5000" required></textarea><input name="file" type="file" accept="image/*" aria-label="이미지"><button class="btn btn-sm">기사 올리기</button></form>`:''));
+  const editor=!admin?'':`<details class="news-write"><summary>새 기사 쓰기</summary><form class="news-form" id="nw2">
+    <label>분류<select name="cat">${opts(CATS)}</select></label>
+    <label>제목<input name="title" maxlength="80" required></label>
+    <label>본문<textarea name="body" rows="10" maxlength="5000" required></textarea></label>
+    <label>사진 (선택)<input name="file" type="file" accept="image/*"></label>
+    <img class="news-preview" alt="선택한 사진 미리보기" hidden>
+    <button class="btn">기사 올리기</button></form></details>`;
+  const cards=items.map((n,i)=>`<a class="news-card${!i&&pic(n)?' lead':''}" href="#${esc(n.id)}">${pic(n)}<div><h3>${esc(n.title)}</h3>${meta(n)}</div></a>`).join('');
+  box.innerHTML=sec('뉴스',editor+`<div class="news-bar">${['전체',...CATS].map(c=>`<button class="tab${c===cat?' active':''}" data-act="cat" data-id="${c}">${c}</button>`).join('')}</div>
+    <div class="news-grid">${cards||'<p class="news-empty">아직 올라온 기사가 없습니다.</p>'}</div>`);
+  const file=box.querySelector('#nw2 [name=file]');
+  if(file)file.onchange=()=>{const img=box.querySelector('.news-preview'),x=file.files[0];img.hidden=!x;if(x)img.src=URL.createObjectURL(x)};
   onSubmit('#nw2',async f=>{const file=f.file.files[0];
     await fs.addDoc(fs.collection(db,'news'),{cat:f.cat.value,title:f.elements.title.value,body:f.body.value,image:file?await shrink(file):'',createdAt:fs.serverTimestamp()})});
 }
@@ -108,36 +120,18 @@ box.addEventListener('click',async e=>{
   try{
     if(act==='cat')cat=id;
     else{if(!confirm('진행할까요?'))return;
-      if(act==='ban')await ban('bans',id);
-      else if(act==='ipban')await ban('ipbans',id);
-      else await fs.deleteDoc(ref(act.slice(4),id));
+      await fs.deleteDoc(ref(act.slice(4),id));
       if(act==='del-news')history.replaceState(null,'',location.pathname)}
     await draw();
   }catch(err){alert(err.message)}
 });
 addEventListener('hashchange',draw);
 
-function block(){
-  if(document.querySelector('#blocked'))return;
-  const d=document.createElement('div');d.id='blocked';
-  d.innerHTML='<h2>해당 사이트에 대한 접근 권한이 없습니다.</h2>';
-  document.body.append(d);document.body.classList.add('banned');
-}
-const read=()=>{try{return localStorage.getItem('il_email')}catch{return null}};
+try{localStorage.removeItem('il_email')}catch{}
 
 if(ready)au.onAuthStateChanged(auth,async u=>{
-  user=u;const ok=!!u&&u.emailVerified,email=u?.email?.toLowerCase();
+  const ok=!!u&&u.emailVerified,email=u?.email?.toLowerCase();
   main=ok&&email===ADMIN;
-  myIp||=await fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(j=>j.ip,()=>'');
-  if(!main){
-    const last=email||read();
-    const hit=await Promise.all([last&&get('bans',last),myIp&&get('ipbans',myIp)]).catch(()=>[]);
-    if(email)try{localStorage.setItem('il_email',email)}catch{}
-    if(hit.some(Boolean))return block();
-  }
-  if(ok)try{const old=await get('members',email);
-    await fs.setDoc(ref('members',email),{name:(u.displayName||'회원').slice(0,30),ip:myIp,joinedAt:old?.joinedAt||fs.serverTimestamp(),lastAt:fs.serverTimestamp()});
-  }catch(e){console.error(e)}
   admin=main||(ok&&!!await get('admins',email).catch(()=>null));
   draw();
 });else if(page==='news')view.style.display='';

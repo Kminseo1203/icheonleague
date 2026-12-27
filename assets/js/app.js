@@ -13,7 +13,7 @@ const SLOTS=['슈퍼 게임: 송정중 vs 신룡즈','메가 게임: 근결 야�
 const AWARDS=['슈퍼 글러브 투수','슈퍼 글러브 포수','슈퍼 글러브 내야수 1','슈퍼 글러브 내야수 2','슈퍼 글러브 내야수 3','슈퍼 글러브 내야수 4','슈퍼 글러브 외야수 1','슈퍼 글러브 외야수 2','슈퍼 글러브 외야수 3','타율상','출루상','홈런상','최동원상','리그 MVP'];
 const page=document.body.dataset.page;
 const NAV=[['index','홈'],['schedule','리그 일정'],['bracket','대진표'],['teams','참가 구단'],['rules','규정'],['awards','시상'],['news','뉴스'],['community','커뮤니티']];
-let user=null,admin=false;
+let user=null,admin=false,openId='',writing=false,pageNo=1;
 
 const table=(head,rows)=>`<div class="table-wrap"><table class="data-table"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}">아직 등록된 내용이 없습니다.</td></tr>`}</tbody></table></div>`;
 const sec=(title,body)=>`<section class="section"><div class="section-head"><h2>${title}</h2></div>${body}</section>`;
@@ -54,7 +54,14 @@ const views={
   +L('시상',['슈퍼 글러브 9명: 부문 3위 이내 선수를 후보로 투표','야수(20타석): 안타, 홈런, 사사구, 도루','투수(20이닝): 탈삼진, 최소 실점, 최소 볼넷, 이닝','인피니티 어워드: 타율상, 출루상, 홈런상, 최동원상 (타자 20타석, 투수 20이닝)','MVP: 위 수상자 중 전체 투표 1위, 동률이면 재투표']);},
  async awards(){const a=await one('awards');return sec('수상 현황',table(['부문','수상자','소속'],AWARDS.map((n,i)=>[n,esc(a['a'+i]?.who||'미확정'),esc(a['a'+i]?.team||'-')]))+(admin?form('award',sel('award',AWARDS)+input('who','수상자 (초기화: 미확정)','text',20)+sel('team',['-',...names])):''));},
  async news(){const n=await all('news');return sec('리그 소식',(admin?form('nw',input('title','제목')+input('body','내용','text',2000),'뉴스 올리기'):'')+table(['제목','내용',''],n.map(x=>[esc(x.title),esc(x.body),del('news',x.id)])));},
- async community(){const p=await all('posts');return sec('응원 게시판',(user?form('post',input('text','150자 이내, 30분에 1번','text',150),'등록'):'<p>Google 로그인 후 글을 쓸 수 있습니다.</p>')+table(['작성자','내용',''],p.map(x=>[esc(x.name),esc(x.text),del('posts',x.id)])));}
+ async community(){const p=await all('posts');
+  const day=t=>t?.toDate?t.toDate().toLocaleDateString('ko-KR'):'';
+  const cur=p.find(x=>x.id===openId);
+  if(cur)return sec('응원 게시판',`<article class="post-view"><h3>${esc(cur.title||'제목 없음')}</h3><p class="meta">${esc(cur.name)} · ${day(cur.createdAt)}</p><div class="body">${esc(cur.text)}</div></article><div class="board-bar"><button class="btn btn-sm" data-open="">목록</button>${admin||user?.uid===cur.uid?`<button class="btn btn-ghost btn-sm" data-del="posts/${esc(cur.id)}">삭제</button>`:''}</div>`);
+  if(writing&&user)return sec('글쓰기',form('post',input('title','제목','text',60)+'<textarea name="text" placeholder="내용 (1000자 이내)" aria-label="내용" maxlength="1000" rows="10" required></textarea>','등록')+'<button class="btn btn-ghost btn-sm" data-write="0">취소</button>');
+  const size=10,pages=Math.max(1,Math.ceil(p.length/size));pageNo=Math.min(pageNo,pages);
+  const rows=p.slice((pageNo-1)*size,pageNo*size).map((x,i)=>`<li><span class="no">${p.length-(pageNo-1)*size-i}</span><button class="title" data-open="${esc(x.id)}">${esc(x.title||x.text)}</button><span class="who">${esc(x.name)}</span><span class="date">${day(x.createdAt)}</span></li>`).join('');
+  return sec('응원 게시판',`<div class="board-bar"><span>총 ${p.length}건</span>${user?'<button class="btn btn-sm" data-write="1">글쓰기</button>':'<span>Google 로그인 후 글을 쓸 수 있습니다.</span>'}</div><ul class="board"><li class="head"><span class="no">번호</span><span class="title">제목</span><span class="who">작성자</span><span class="date">날짜</span></li>${rows||'<li class="empty">아직 등록된 글이 없습니다.</li>'}</ul><div class="board-pages">${Array.from({length:pages},(_,i)=>`<button class="tab${i+1===pageNo?' active':''}" data-page-no="${i+1}">${i+1}</button>`).join('')}</div>`);}
 };
 
 async function render(){
@@ -66,12 +73,17 @@ async function render(){
   submit('award',d=>fs.setDoc(fs.doc(db,'site','awards'),{['a'+AWARDS.indexOf(d.award)]:{who:d.who,team:d.team}},{merge:true}));
   for(const id of ['summer','winter'])submit('br_'+id,({slot,...m})=>fs.setDoc(fs.doc(db,'site','bracket_'+id),{['m'+SLOTS.findIndex(s=>s.split(':')[0]===slot)]:m},{merge:true}));
   submit('post',async d=>{const ref=fs.doc(fs.collection(db,'posts')),b=fs.writeBatch(db);
-    b.set(ref,{text:d.text,name:(user.displayName||'회원').slice(0,30),uid:user.uid,createdAt:fs.serverTimestamp()});
-    b.set(fs.doc(db,'users',user.uid),{last:fs.serverTimestamp(),post:ref.id});await b.commit()});
+    b.set(ref,{title:d.title,text:d.text,name:(user.displayName||'회원').slice(0,30),uid:user.uid,createdAt:fs.serverTimestamp()});
+    b.set(fs.doc(db,'users',user.uid),{last:fs.serverTimestamp(),post:ref.id});await b.commit();writing=false;pageNo=1});
 }
 $('#site-header').innerHTML=`<div class="topbar"><div class="container"><a href="https://www.instagram.com/2000.league/">인스타그램 @2000.league</a><button id="login">Google 로그인</button></div></div><header class="site-header"><div class="container header-inner"><a class="brand" href="index.html"><img src="assets/img/logo.svg" width="36" alt=""><span class="brand-text"><strong>이천 리그</strong><small>ICHEON LEAGUE</small></span></a><nav class="site-nav">${NAV.map(([k,l])=>`<a class="nav-link${k===page?' active':''}" href="${k}.html">${l}</a>`).join('')}</nav></div></header>`;
 $('#site-footer').innerHTML='<footer class="site-footer"><div class="container">© ICHEON LEAGUE</div></footer>';
 $('#login').onclick=async()=>{if(!ready)return alert('Firebase 설정 후 사용할 수 있습니다.');
-  try{user?await au.signOut(auth):await au.signInWithPopup(auth,new au.GoogleAuthProvider())}catch(e){alert('로그인하지 못했습니다.')}};
-document.addEventListener('click',async e=>{const d=e.target.dataset?.del;if(d&&confirm('삭제할까요?')){await fs.deleteDoc(fs.doc(db,...d.split('/')));render()}});
-if(ready)au.onAuthStateChanged(auth,u=>{user=u;admin=!!u&&u.emailVerified&&u.email===ADMIN;$('#login').textContent=u?(admin?'최고관리자 로그아웃':'로그아웃'):'Google 로그인';render()});else render();
+  try{user?await au.signOut(auth):welcome((await au.signInWithPopup(auth,new au.GoogleAuthProvider())).user)}catch(e){alert('로그인하지 못했습니다.')}};
+function welcome(u){const o=document.createElement('div');o.className='welcome';o.setAttribute('role','dialog');
+  o.innerHTML=`<div><img src="assets/img/logo.svg" alt=""><h2>환영합니다</h2><p>${esc(u.displayName||'회원')} 님, 이천 리그에 오신 것을 환영합니다.</p><button class="btn">시작하기</button></div>`;
+  o.querySelector('button').onclick=()=>o.remove();document.body.append(o);}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-open],[data-write],[data-page-no]');
+  if(t){const d=t.dataset;if('open'in d)openId=d.open;if('write'in d)writing=d.write==='1';if(d.pageNo)pageNo=Number(d.pageNo);return render()}const d=e.target.dataset?.del;if(d&&confirm('삭제할까요?')){try{await fs.deleteDoc(fs.doc(db,...d.split('/')));openId='';render()}catch(err){alert('삭제하지 못했습니다.')}}});
+if(ready)au.onAuthStateChanged(auth,u=>{user=u;admin=!!u&&u.emailVerified&&u.email===ADMIN;$('#login').textContent=u?`${u.displayName||'회원'} 님 · 로그아웃`:'Google 로그인';render()});else render();

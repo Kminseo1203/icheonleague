@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function admin() { return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email == 'kmimseo1203@gmail.com'; }
+    match /{c}/{id} {
+      allow read: if c in ['games','news','site','posts'];
+      allow write: if admin() && c in ['games','news','site'];
+    }
+    match /posts/{id} {
+      allow delete: if admin();
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['text','name','uid','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.text is string && request.resource.data.text.size() <= 150
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(db)/documents/users/$(request.auth.uid)).data.post == id
+        && getAfter(/databases/$(db)/documents/users/$(request.auth.uid)).data.last == request.time;
+    }
+    match /users/{uid} {
+      allow create: if request.auth.uid == uid && request.resource.data.last == request.time;
+      allow update: if request.auth.uid == uid && request.resource.data.last == request.time
+        && request.time > resource.data.last + duration.value(30, 'm');
+    }
+  }
+}

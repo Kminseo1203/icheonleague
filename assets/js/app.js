@@ -26,7 +26,7 @@ const all=async n=>ready?(await fs.getDocs(fs.query(fs.collection(db,n),fs.order
 const one=async id=>ready?(await fs.getDoc(fs.doc(db,'site',id))).data()||{}:{};
 const del=(c,id)=>admin?`<button class="btn btn-ghost btn-sm" data-del="${esc(c)}/${esc(id)}">삭제</button>`:'';
 function submit(id,fn){const f=$('#'+id);if(!f)return;f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;
-  try{await fn(Object.fromEntries(new FormData(f)));await render()}catch(err){alert('저장하지 못했습니다. 권한 또는 입력값을 확인하세요.');b.disabled=false}};}
+  try{await fn(Object.fromEntries(new FormData(f)));await render()}catch(err){alert('저장하지 못했습니다. 입력값을 확인하세요. 글은 30분에 1번 쓸 수 있습니다.');b.disabled=false}};}
 const add=(c,d)=>fs.addDoc(fs.collection(db,c),{...d,createdAt:fs.serverTimestamp()});
 
 async function standings(){
@@ -61,10 +61,10 @@ const views={
   const day=t=>t?.toDate?t.toDate().toLocaleDateString('ko-KR'):'';
   const cur=p.find(x=>x.id===openId);
   if(cur)return sec('응원 게시판',`<article class="post-view"><h3>${esc(cur.title||'제목 없음')}</h3><p class="meta">${esc(cur.name)} · ${day(cur.createdAt)}</p><div class="body">${esc(cur.text)}</div></article><div class="board-bar"><button class="btn btn-sm" data-open="">목록</button>${admin||user?.uid===cur.uid?`<button class="btn btn-ghost btn-sm" data-del="posts/${esc(cur.id)}">삭제</button>`:''}</div>`);
-  if(writing&&admin)return sec('글쓰기',form('post',input('title','제목','text',60)+'<textarea name="text" placeholder="내용 (1000자 이내)" aria-label="내용" maxlength="1000" rows="10" required></textarea>','등록')+'<button class="btn btn-ghost btn-sm" data-write="0">취소</button>');
+  if(writing&&user)return sec('글쓰기',form('post',(admin?'':input('name','닉네임 (실명 금지)','text',12))+input('title','제목','text',60)+'<textarea name="text" placeholder="내용 (1000자 이내)" aria-label="내용" maxlength="1000" rows="10" required></textarea>','등록')+'<p>실명, 전화번호, 학교·반 등 개인정보는 쓰지 마세요. 글은 30분에 1번 쓸 수 있습니다.</p><button class="btn btn-ghost btn-sm" data-write="0">취소</button>');
   const size=10,pages=Math.max(1,Math.ceil(p.length/size));pageNo=Math.min(pageNo,pages);
   const rows=p.slice((pageNo-1)*size,pageNo*size).map((x,i)=>`<li><span class="no">${p.length-(pageNo-1)*size-i}</span><button class="title" data-open="${esc(x.id)}">${esc(x.title||x.text)}</button><span class="who">${esc(x.name)}</span><span class="date">${day(x.createdAt)}</span></li>`).join('');
-  return sec('응원 게시판',`<div class="board-bar"><span>총 ${p.length}건</span>${admin?'<button class="btn btn-sm" data-write="1">글쓰기</button>':''}</div><ul class="board"><li class="head"><span class="no">번호</span><span class="title">제목</span><span class="who">작성자</span><span class="date">날짜</span></li>${rows||'<li class="empty">아직 등록된 글이 없습니다.</li>'}</ul><div class="board-pages">${Array.from({length:pages},(_,i)=>`<button class="tab${i+1===pageNo?' active':''}" data-page-no="${i+1}">${i+1}</button>`).join('')}</div>`);}
+  return sec('응원 게시판',`<div class="board-bar"><span>총 ${p.length}건</span><button class="btn btn-sm" data-write="1">글쓰기</button></div><ul class="board"><li class="head"><span class="no">번호</span><span class="title">제목</span><span class="who">작성자</span><span class="date">날짜</span></li>${rows||'<li class="empty">아직 등록된 글이 없습니다.</li>'}</ul><div class="board-pages">${Array.from({length:pages},(_,i)=>`<button class="tab${i+1===pageNo?' active':''}" data-page-no="${i+1}">${i+1}</button>`).join('')}</div>`);}
 };
 
 async function render(){
@@ -74,9 +74,12 @@ async function render(){
   submit('game',d=>add('games',{...d,hs:Number(d.hs),as:Number(d.as)}));
   submit('award',d=>fs.setDoc(fs.doc(db,'site','awards'),{['a'+AWARDS.indexOf(d.award)]:{who:d.who,team:d.team}},{merge:true}));
   for(const id of ['summer','winter'])submit('br_'+id,({slot,...m})=>fs.setDoc(fs.doc(db,'site','bracket_'+id),{['m'+SLOTS.findIndex(s=>s.split(':')[0]===slot)]:m},{merge:true}));
-  submit('post',async d=>{await add('posts',{title:d.title,text:d.text,name:'운영진',uid:user.uid});writing=false;pageNo=1});
+  submit('post',async d=>{const ref=fs.doc(fs.collection(db,'posts')),b=fs.writeBatch(db);
+    b.set(ref,{title:d.title,text:d.text,name:admin?'운영진':d.name.trim(),uid:user.uid,createdAt:fs.serverTimestamp()});
+    if(!admin)b.set(fs.doc(db,'users',user.uid),{last:fs.serverTimestamp(),post:ref.id});
+    await b.commit();writing=false;pageNo=1});
 }
-$('#site-header').innerHTML=`<div class="topbar"><div class="container"><a href="https://www.instagram.com/2000.league/">인스타그램 @2000.league</a><button id="login">관리자 로그인</button></div></div><header class="site-header"><div class="container header-inner"><a class="brand" href="index.html"><img src="assets/img/logo.svg" width="36" alt=""><span class="brand-text"><strong>이천 리그</strong><small>ICHEON LEAGUE</small></span></a><nav class="site-nav">${NAV.map(([k,l])=>`<a class="nav-link${k===page?' active':''}" href="${k}.html">${l}</a>`).join('')}</nav></div></header>`;
+$('#site-header').innerHTML=`<div class="topbar"><div class="container"><a href="https://www.instagram.com/2000.league/">인스타그램 @2000.league</a><button id="login">Google 로그인</button></div></div><header class="site-header"><div class="container header-inner"><a class="brand" href="index.html"><img src="assets/img/logo.svg" width="36" alt=""><span class="brand-text"><strong>이천 리그</strong><small>ICHEON LEAGUE</small></span></a><nav class="site-nav">${NAV.map(([k,l])=>`<a class="nav-link${k===page?' active':''}" href="${k}.html">${l}</a>`).join('')}</nav></div></header>`;
 $('#site-footer').innerHTML='<footer class="site-footer"><div class="container">© ICHEON LEAGUE</div></footer>';
 $('#login').onclick=async()=>{if(!ready)return alert('Firebase 설정 후 사용할 수 있습니다.');
   if(!user)return privacy();
@@ -105,19 +108,24 @@ function privacy(){
 </style>`);
   const d=document.createElement('dialog');d.className='pv';
   const rows=[['수집 항목','Google 계정의 이름, 이메일, 프로필 정보, 사용자 식별번호. Google Firebase가 로그인 처리 중 접속 기록(IP 등)을 남길 수 있습니다.'],
-    ['이용 목적','관리자 권한 확인'],['보관 기간','관리자 해제 후 삭제를 요청하거나 사이트 운영이 끝날 때까지'],['외부 서비스','Google Firebase (국외 서버일 수 있음)'],
+    ['이용 목적','게시판 글쓰기, 관리자 권한 확인. 생년월일은 나이 확인에만 쓰고 저장하지 않습니다.'],['보관 기간','삭제를 요청하거나 사이트 운영이 끝날 때까지'],['외부 서비스','Google Firebase (국외 서버일 수 있음)'],
     ['이용자의 권리',`동의를 거부할 수 있으며 이 경우 로그인할 수 없습니다. 열람, 정정, 삭제는 ${ADMIN} 으로 요청해 주세요.`]];
-  d.innerHTML=`<header><h2>개인정보 처리방침</h2><p>관리자 로그인 안내입니다. 일반 방문자는 로그인 없이 이용할 수 있습니다.</p></header>
+  d.innerHTML=`<header><h2>개인정보 처리방침</h2><p>만 14세 이상만 로그인할 수 있습니다. 읽기는 로그인 없이 가능합니다.</p></header>
   <div class="body"><dl>${rows.map(([t,v])=>`<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl></div>
   <footer><label><input type="checkbox" class="c">개인정보 수집·이용에 동의합니다. (필수)</label>
-  <label><input type="checkbox" class="c">만 14세 이상입니다. (필수)</label>
+  <label>생년월일 <input type="date" class="birth" style="width:auto;height:auto"></label>
   <div class="acts"><button class="no">취소</button><button class="ok" disabled>동의하고 Google 로그인</button></div></footer>`;
-  const ok=d.querySelector('.ok'),boxes=[...d.querySelectorAll('.c')];
-  boxes.forEach(c=>c.onchange=()=>ok.disabled=!boxes.every(x=>x.checked));
+  const ok=d.querySelector('.ok'),agree=d.querySelector('.c'),birth=d.querySelector('.birth');
+  agree.onchange=birth.onchange=()=>ok.disabled=!(agree.checked&&birth.value);
   d.querySelector('.no').onclick=()=>d.close();
   d.onclose=()=>d.remove();
-  ok.onclick=async()=>{const login=au.signInWithPopup(auth,new au.GoogleAuthProvider());d.close();
-    try{const u=(await login).user;if(await isAdmin(u))welcome(u)}catch(e){alert('로그인하지 못했습니다.')}};
+  ok.onclick=async()=>{
+    const limit=new Date();limit.setFullYear(limit.getFullYear()-14);
+    let blocked=false;try{blocked=!!localStorage.getItem('il_u14')}catch{}
+    if(blocked||new Date(birth.value+'T00:00')>limit){try{localStorage.setItem('il_u14','1')}catch{}
+      d.close();return alert('만 14세 미만은 가입할 수 없습니다. 글 읽기는 그대로 이용할 수 있어요.')}
+    const login=au.signInWithPopup(auth,new au.GoogleAuthProvider());d.close();
+    try{welcome((await login).user)}catch(e){alert('로그인하지 못했습니다.')}};
   document.body.append(d);d.showModal();
 }
 function welcome(u){const o=document.createElement('div');o.className='welcome';o.setAttribute('role','dialog');
@@ -125,6 +133,7 @@ function welcome(u){const o=document.createElement('div');o.className='welcome';
   o.querySelector('button').onclick=()=>o.remove();document.body.append(o);}
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-open],[data-write],[data-page-no]');
+  if(t?.dataset.write==='1'&&ready&&!user)return privacy();
   if(t){const d=t.dataset;if('open'in d)openId=d.open;if('write'in d)writing=d.write==='1';if(d.pageNo)pageNo=Number(d.pageNo);return render()}const d=e.target.dataset?.del;if(d&&confirm('삭제할까요?')){try{await fs.deleteDoc(fs.doc(db,...d.split('/')));openId='';render()}catch(err){alert('삭제하지 못했습니다.')}}});
 async function isAdmin(u){
   const email=u.email.toLowerCase();
@@ -132,11 +141,10 @@ async function isAdmin(u){
 }
 if(ready)au.onAuthStateChanged(auth,async u=>{
   let ok=false;
-  if(u)try{ok=await isAdmin(u);
-    if(!ok){await u.delete();alert('관리자만 로그인할 수 있습니다.');return}}
-  catch(e){console.error(e);await au.signOut(auth);return}
+  if(u?.isAnonymous){await au.signOut(auth);return}
+  if(u)try{ok=await isAdmin(u)}catch(e){console.error(e)}
   user=u;admin=ok;const email=u?.email?.toLowerCase();
   const nav=$('.site-nav');$('#admin-link')?.remove();
   if(email===ADMIN)nav.insertAdjacentHTML('beforeend',`<a id="admin-link" class="nav-link${page==='admin'?' active':''}" href="admin.html">관리</a>`);
-  $('#login').textContent=u?`${u.displayName||'회원'} 님 · 로그아웃`:'관리자 로그인';render()});
+  $('#login').textContent=u?`${u.displayName||'회원'} 님 · 로그아웃`:'Google 로그인';render()});
 else render();

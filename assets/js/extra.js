@@ -1,4 +1,4 @@
-// app.js 맨 위에 import './extra.js';  (홈: 관리자·가입·밴 / 구단: 명단·라인업 / 뉴스)
+// app.js 맨 위에 import './extra.js';  (관리 페이지: 관리자·가입·밴 / 구단: 명단·라인업 / 뉴스)
 import {ready,fs,au,db,auth,ADMIN} from './firebase.js';
 
 const page=document.body.dataset.page, view=document.querySelector('#view');
@@ -6,7 +6,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const TEAMS={sinryong:'신룡즈',geungyeol:'근결 야구단',songjeong:'송정중',hyoyang:'효양중'};
 const POS=['투수','포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수','지명타자'];
 const CATS=['리그 소식','경기 결과','인터뷰','공지'];
-const box=document.createElement('div');view.after(box);
+const box=document.createElement('div');box.className=view.className;view.after(box);
 if(page==='news')view.style.display='none';
 let user=null,main=false,admin=false,myIp='',cat='전체';
 
@@ -40,7 +40,7 @@ function onSubmit(sel,fn){const f=box.querySelector(sel);if(!f)return;
 
 // ---- 홈: 최고 관리자 전용 ----
 async function home(){
-  if(!main){box.innerHTML='';return}
+  if(!main){box.innerHTML='<p class="notice">최고 관리자만 볼 수 있는 페이지입니다. 관리자 계정으로 로그인하세요.</p>';return}
   const [ads,mem,bans,ips]=await Promise.all(['admins','members','bans','ipbans'].map(c=>list(c)));
   box.innerHTML=sec('일반 관리자',table(['이메일',''],ads.map(a=>[esc(a.id),btn('del-admins',a.id,'해제')]))
       +'<form class="edit" id="adm"><input name="email" type="email" placeholder="Google 이메일" required><button class="btn btn-sm">관리자 등록</button></form>')
@@ -100,7 +100,7 @@ async function news(){
 }
 
 async function draw(){
-  try{await({index:home,teams,news}[page]?.())}
+  try{await({admin:home,teams,news}[page]?.())}
   catch(e){console.error(e);box.innerHTML='<p class="notice">불러오지 못했습니다. 보안 규칙을 확인하세요.</p>'}
 }
 box.addEventListener('click',async e=>{

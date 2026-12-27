@@ -1,6 +1,6 @@
-import {ready,fs,au,db,auth,ADMIN} from './firebase.js';
 import './animations.js';
 import './extra.js';
+import {ready,fs,au,db,auth,ADMIN} from './firebase.js';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const REF='https://seoyeongjun658-boop.github.io/Icheon-League2027/';
@@ -55,7 +55,7 @@ const views={
   +L('운영',['심판: 경기가 없는 2팀에서 각 2~3명','트레이드 허용, 팀당 최대 3회','회비: 팀당 10,000원 (총 40,000원). 공, 점수판, 납작 콘, 로진 구매'])
   +L('시상',['슈퍼 글러브 9명: 부문 3위 이내 선수를 후보로 투표','야수(20타석): 안타, 홈런, 사사구, 도루','투수(20이닝): 탈삼진, 최소 실점, 최소 볼넷, 이닝','인피니티 어워드: 타율상, 출루상, 홈런상, 최동원상 (타자 20타석, 투수 20이닝)','MVP: 위 수상자 중 전체 투표 1위, 동률이면 재투표']);},
  async awards(){const a=await one('awards');return sec('수상 현황',table(['부문','수상자','소속'],AWARDS.map((n,i)=>[n,esc(a['a'+i]?.who||'미확정'),esc(a['a'+i]?.team||'-')]))+(admin?form('award',sel('award',AWARDS)+input('who','수상자 (초기화: 미확정)','text',20)+sel('team',['-',...names])):''));},
- async news(){const n=await all('news');return sec('리그 소식',(admin?form('nw',input('title','제목')+input('body','내용','text',2000),'뉴스 올리기'):'')+table(['제목','내용',''],n.map(x=>[esc(x.title),esc(x.body),del('news',x.id)])));},
+ async news(){return ''}, // 뉴스 게시판은 extra.js에서 그립니다.
  async community(){const p=await all('posts');
   const day=t=>t?.toDate?t.toDate().toLocaleDateString('ko-KR'):'';
   const cur=p.find(x=>x.id===openId);
@@ -71,7 +71,6 @@ async function render(){
   try{v.innerHTML=(ready?'':'<p class="notice">Firebase 설정 전입니다. 로그인과 등록 기능은 꺼져 있습니다.</p>')+await views[page]()}
   catch(e){console.error(e);v.innerHTML='<p class="notice">불러오지 못했습니다. Firebase 설정과 보안 규칙을 확인하세요.</p>';return}
   submit('game',d=>add('games',{...d,hs:Number(d.hs),as:Number(d.as)}));
-  submit('nw',d=>add('news',d));
   submit('award',d=>fs.setDoc(fs.doc(db,'site','awards'),{['a'+AWARDS.indexOf(d.award)]:{who:d.who,team:d.team}},{merge:true}));
   for(const id of ['summer','winter'])submit('br_'+id,({slot,...m})=>fs.setDoc(fs.doc(db,'site','bracket_'+id),{['m'+SLOTS.findIndex(s=>s.split(':')[0]===slot)]:m},{merge:true}));
   submit('post',async d=>{const ref=fs.doc(fs.collection(db,'posts')),b=fs.writeBatch(db);
@@ -79,7 +78,7 @@ async function render(){
     b.set(fs.doc(db,'users',user.uid),{last:fs.serverTimestamp(),post:ref.id});await b.commit();writing=false;pageNo=1});
 }
 $('#site-header').innerHTML=`<div class="topbar"><div class="container"><a href="https://www.instagram.com/2000.league/">인스타그램 @2000.league</a><button id="login">Google 로그인</button></div></div><header class="site-header"><div class="container header-inner"><a class="brand" href="index.html"><img src="assets/img/logo.svg" width="36" alt=""><span class="brand-text"><strong>이천 리그</strong><small>ICHEON LEAGUE</small></span></a><nav class="site-nav">${NAV.map(([k,l])=>`<a class="nav-link${k===page?' active':''}" href="${k}.html">${l}</a>`).join('')}</nav></div></header>`;
-$('#site-footer').innerHTML='<footer class="site-footer"><div class="container">© ICHEON LEAGUE</div></footer>';
+$('#site-footer').innerHTML='<footer class="site-footer"><div class="container">© ICHEON LEAGUE<br><small>로그인하면 이름, 이메일, 접속 IP가 저장되며, 접속 차단 확인에 IP를 사용합니다.</small></div></footer>';
 $('#login').onclick=async()=>{if(!ready)return alert('Firebase 설정 후 사용할 수 있습니다.');
   try{user?await au.signOut(auth):welcome((await au.signInWithPopup(auth,new au.GoogleAuthProvider())).user)}catch(e){alert('로그인하지 못했습니다.')}};
 function welcome(u){const o=document.createElement('div');o.className='welcome';o.setAttribute('role','dialog');
@@ -88,4 +87,8 @@ function welcome(u){const o=document.createElement('div');o.className='welcome';
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-open],[data-write],[data-page-no]');
   if(t){const d=t.dataset;if('open'in d)openId=d.open;if('write'in d)writing=d.write==='1';if(d.pageNo)pageNo=Number(d.pageNo);return render()}const d=e.target.dataset?.del;if(d&&confirm('삭제할까요?')){try{await fs.deleteDoc(fs.doc(db,...d.split('/')));openId='';render()}catch(err){alert('삭제하지 못했습니다.')}}});
-if(ready)au.onAuthStateChanged(auth,u=>{user=u;admin=!!u&&u.emailVerified&&u.email===ADMIN;$('#login').textContent=u?`${u.displayName||'회원'} 님 · 로그아웃`:'Google 로그인';render()});else render();
+if(ready)au.onAuthStateChanged(auth,async u=>{
+  user=u;const ok=!!u&&u.emailVerified,email=u?.email?.toLowerCase();
+  admin=ok&&(email===ADMIN||await fs.getDoc(fs.doc(db,'admins',email)).then(s=>s.exists(),()=>false));
+  $('#login').textContent=u?`${u.displayName||'회원'} 님 · 로그아웃`:'Google 로그인';render()});
+else render();

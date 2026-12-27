@@ -42,6 +42,7 @@ const scores=g=>table(['날짜','리그','원정','점수','홈',''],g.map(x=>[e
 const schedule=()=>table(['단계','매치업','일자'],S.map(r=>r));
 
 const views={
+ async admin(){return ''}, // 관리 화면은 extra.js에서 그립니다.
  async index(){const {games,html}=await standings();
   return `<div class="home-grid">${sec('리그 순위',html)}${sec('주요 일정',table(['단계','매치업','일자'],S.slice(0,5)))}</div>`+sec('최근 경기',scores(games.slice(0,5)));},
  async schedule(){const {games}=await standings();
@@ -90,5 +91,7 @@ document.addEventListener('click',async e=>{
 if(ready)au.onAuthStateChanged(auth,async u=>{
   user=u;const ok=!!u&&u.emailVerified,email=u?.email?.toLowerCase();
   admin=ok&&(email===ADMIN||await fs.getDoc(fs.doc(db,'admins',email)).then(s=>s.exists(),()=>false));
+  const nav=$('.site-nav');$('#admin-link')?.remove();
+  if(ok&&email===ADMIN)nav.insertAdjacentHTML('beforeend',`<a id="admin-link" class="nav-link${page==='admin'?' active':''}" href="admin.html">관리</a>`);
   $('#login').textContent=u?`${u.displayName||'회원'} 님 · 로그아웃`:'Google 로그인';render()});
 else render();

@@ -4,6 +4,7 @@ body{font-family:'IBM Plex Sans KR',system-ui,sans-serif!important;background:#f
 .topbar{background:#06132f!important;color:#cdd6ea}
 .topbar a,.topbar button{color:#cdd6ea!important}
 .site-header{background:#0b1f4d!important;border-bottom:4px solid #d71f35!important}
+.site-header .brand img{width:44px;height:44px;object-fit:contain;box-sizing:border-box;background:#fff;border-radius:8px;padding:3px}
 .brand-text strong,.brand-text small{color:#fff!important}
 .brand-text strong{font-style:italic;font-weight:700}
 .site-nav{display:flex;gap:2px;overflow-x:auto}

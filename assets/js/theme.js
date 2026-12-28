@@ -40,4 +40,15 @@ body{font-family:'IBM Plex Sans KR',system-ui,sans-serif!important;background:#f
 .sch-card em{color:#d71f35;font-weight:700;margin:0 3px}
 .sch-card.final{border-color:#d71f35}
 .sch-card.final h3{background:#d71f35}
+
+.next{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:32px;background:#fff;border:1px solid #e2e6ef;border-top:4px solid #0b1f4d;border-radius:6px;padding:26px 32px;margin:32px 0 8px}
+.next p{margin:0;font-size:13px;color:#6b7690;font-weight:500}
+.next h2{margin:6px 0;font-size:clamp(22px,3.4vw,32px);color:#0b1f4d}
+.next em{font-style:normal;color:#d71f35;font-size:.7em;margin:0 10px}
+.next .dday{font-size:38px;font-weight:700;color:#d71f35;font-variant-numeric:tabular-nums}
+.next a{padding:12px 18px;background:#0b1f4d;color:#fff;text-decoration:none;border-radius:4px;font-weight:700;font-size:14px}
+.section-head{border-bottom:1px solid #dfe3ec;padding-bottom:10px;margin-bottom:16px}
+.home-grid .data-table tbody tr:first-child td{font-weight:700}
+.table-wrap{box-shadow:none!important;border:1px solid #e2e6ef}
+@media(max-width:700px){.next{grid-template-columns:1fr;gap:14px;padding:22px}.next a{text-align:center}}
 </style>`);

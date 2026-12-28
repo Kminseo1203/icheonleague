@@ -26,4 +26,18 @@ body{font-family:'IBM Plex Sans KR',system-ui,sans-serif!important;background:#f
 .hero p{margin:0;font-weight:500;color:#c3cde6}
 .hero strong{display:block;font-size:clamp(28px,5vw,48px);font-style:italic;line-height:1.15;margin:4px 0 12px}
 @media(max-width:600px){.hero{padding:28px 20px;background:#0b1f4d;border-bottom:6px solid #d71f35}}
+
+.sch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;align-items:start}
+.sch-card{background:#fff;border:1px solid #e2e6ef;border-radius:6px;overflow:hidden}
+.sch-card h3{margin:0;padding:13px 18px;background:#0b1f4d;color:#fff;font-size:15px;border-bottom:3px solid #d71f35}
+.sch-card ul{list-style:none;margin:0;padding:0}
+.sch-card li{display:flex;align-items:center;gap:16px;padding:12px 18px;border-top:1px solid #eef0f5}
+.sch-card li:first-child{border-top:0}
+.sch-card time{flex:0 0 52px;text-align:center;font-size:12px;color:#6b7690;border-right:1px solid #e2e6ef;padding-right:14px}
+.sch-card time b{display:block;font-size:24px;line-height:1.15;color:#0b1f4d;font-variant-numeric:tabular-nums}
+.sch-card li strong{display:block;font-size:15px}
+.sch-card li span{font-size:13px;color:#6b7690}
+.sch-card em{color:#d71f35;font-weight:700;margin:0 3px}
+.sch-card.final{border-color:#d71f35}
+.sch-card.final h3{background:#d71f35}
 </style>`);

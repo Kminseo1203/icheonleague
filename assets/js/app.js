@@ -46,10 +46,24 @@ const schedule=()=>`<div class="sch">${[...new Set(S.map(r=>r[0]))].map(stage=>`
     return `<li><time><b>${d}</b>${m}월</time><div><strong>${title}</strong>${sub?`<span>${sub.replace(' vs ',' <em>VS</em> ')}</span>`:''}</div></li>`}).join('')
 }</ul></div>`).join('')}</div>`;
 
+// 2027 시즌 기준으로 가장 가까운 경기를 보여 줍니다.
+function nextGame(){
+  const today=new Date();today.setHours(0,0,0,0);
+  for(const [stage,name,date] of S){
+    if(stage==='사전 준비')continue;
+    const [,m,d]=date.match(/(\d+)월 (\d+)일/),day=new Date(2027,m-1,d),left=Math.round((day-today)/864e5);
+    if(left<0)continue;
+    const [,title,sub]=name.match(/^(.*?)(?: \((.*)\))?$/),teams=sub?.split(' vs ');
+    return `<div class="next"><div><p>다음 경기 · ${stage}</p><h2>${teams?`${teams[0]} <em>VS</em> ${teams[1]}`:title}</h2><p>${teams?title+' · ':''}${date} · 복하천 야구장</p></div>
+      <div class="dday">${left?'D-'+left:'D-DAY'}</div><a href="schedule.html">전체 일정</a></div>`;
+  }
+  return '';
+}
+
 const views={
  async admin(){return ''}, // 관리 화면은 extra.js에서 그립니다.
  async index(){const {games,html}=await standings();
-  return `<div class="home-grid">${sec('리그 순위',html)}${sec('주요 일정',table(['단계','매치업','일자'],S.slice(0,5)))}</div>`+sec('최근 경기',scores(games.slice(0,5)));},
+  return nextGame()+`<div class="home-grid">${sec('리그 순위',html)}${sec('주요 일정',table(['단계','매치업','일자'],S.slice(0,5)))}</div>`+sec('최근 경기',scores(games.slice(0,5)));},
  async schedule(){const {games}=await standings();
   return sec('썸머리그 일정',schedule()+'<p>윈터리그 일정은 추후 확정 예정입니다.</p>')+sec('경기 결과',(admin?form('game',sel('league',['썸머리그','윈터리그','이천 시리즈','친선경기'])+input('date','날짜','date')+sel('away',names)+input('as','원정 점수','number')+sel('home',names)+input('hs','홈 점수','number'),'점수 등록'):'')+scores(games));},
  async bracket(){let out='';for(const [id,t] of [['summer','썸머리그'],['winter','윈터리그']]){const b=await one('bracket_'+id);

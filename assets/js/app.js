@@ -40,7 +40,11 @@ async function standings(){
   return {games,html:table(['순위','구단','승','무','패','승률'],rows.map((r,i)=>[i+1,r.n,r.w,r.d,r.l,pct(r).toFixed(3)]))};
 }
 const scores=g=>table(['날짜','리그','원정','점수','홈',''],g.map(x=>[esc(x.date),esc(x.league),esc(x.away),`${esc(x.as)} : ${esc(x.hs)}`,esc(x.home),del('games',x.id)]));
-const schedule=()=>table(['단계','매치업','일자'],S.map(r=>r));
+// 단계별 카드 일정표
+const schedule=()=>`<div class="sch">${[...new Set(S.map(r=>r[0]))].map(stage=>`<div class="sch-card${stage.startsWith('결승')?' final':''}"><h3>${stage}</h3><ul>${
+  S.filter(r=>r[0]===stage).map(([,name,date])=>{const [,m,d]=date.match(/(\d+)월 (\d+)일/),[,title,sub]=name.match(/^(.*?)(?: \((.*)\))?$/);
+    return `<li><time><b>${d}</b>${m}월</time><div><strong>${title}</strong>${sub?`<span>${sub.replace(' vs ',' <em>VS</em> ')}</span>`:''}</div></li>`}).join('')
+}</ul></div>`).join('')}</div>`;
 
 const views={
  async admin(){return ''}, // 관리 화면은 extra.js에서 그립니다.

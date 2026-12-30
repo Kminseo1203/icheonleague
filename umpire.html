@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>심판 | 이천 리그</title>
+</head>
+<body data-page="umpire">
+<div id="site-header"></div>
+<main id="view" class="container"></main>
+<div id="site-footer"></div>
+<script type="module">
+// 홈(index.html)과 같은 CSS와 app.js를 가져옵니다.
+const doc=new DOMParser().parseFromString(await (await fetch('index.html')).text(),'text/html');
+const links=[...doc.querySelectorAll('link[rel="stylesheet"]')];
+await Promise.all(links.map(l=>new Promise(done=>{const n=document.importNode(l);n.onload=n.onerror=done;document.head.append(n)})));
+const src=doc.querySelector('script[src*="app.js"]').getAttribute('src');
+await import(new URL(src,location.href));
+</script>
+</body>
+</html>

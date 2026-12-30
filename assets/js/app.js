@@ -6,7 +6,7 @@ import {ready,fs,au,db,auth,ADMIN} from './firebase.js';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const REF='https://seoyeongjun658-boop.github.io/Icheon-League2027/';
-const TEAMS=[['신룡즈','증포 & 사동 연합','연두색 조끼','sinryong'],['근결 야구단','이천중 근결 동아리','남색 상의','geungyeol'],['송정중','송정중','검정색 상의','songjeong'],['효양중','효양중 티볼부','미결정','hyoyang']];
+const TEAMS=[['신룡즈','증포 & 사동 연합','연두색 조끼','sinryong'],['근결 야구단','이천중 근결 동아리','학교 체육복 (남색)','geungyeol'],['송정중','송정중','미결정','songjeong'],['효양중','효양중 티볼부','미결정','hyoyang']];
 const names=TEAMS.map(t=>t[0]);
 const S=[['사전 준비','합동 스프링캠프 (효양 피처 부족 대책 결정)','1월 16일'],
 ...[['1라운드','슈퍼리그 1차전 (송정 vs 신룡)','2월 20일'],['1라운드','메가리그 1차전 (이천 vs 효양)','2월 21일'],['1라운드','메가리그 2차전','2월 27일'],['1라운드','슈퍼리그 2차전','2월 28일']]];
@@ -40,7 +40,7 @@ async function standings(){
   const pct=r=>r.w/(r.w+r.l||1);rows.sort((a,b)=>pct(b)-pct(a)||b.w-a.w);
   return {games,html:table(['순위','구단','승','무','패','승률'],rows.map((r,i)=>[i+1,r.n,r.w,r.d,r.l,pct(r).toFixed(3)]))};
 }
-const scores=g=>table(['날짜','리그','원정','점수','홈',''],g.map(x=>[esc(x.date),esc(x.league),esc(x.away),`${esc(x.as)} : ${esc(x.hs)}`,esc(x.home),del('games',x.id)]));
+const scores=g=>table(['날짜','리그','원정','점수','홈',''],g.map(x=>[esc(x.date),esc(x.game?`${x.league} ${x.game}`:x.league),esc(x.away),`${esc(x.as)} : ${esc(x.hs)}`,esc(x.home),del('games',x.id)]));
 // 단계별 카드 일정표
 const schedule=()=>`<div class="sch">${[...new Set(S.map(r=>r[0]))].map(stage=>`<div class="sch-card${stage.startsWith('결승')?' final':''}"><h3>${stage}</h3><ul>${
   S.filter(r=>r[0]===stage).map(([,name,date])=>{const [,m,d]=date.match(/(\d+)월 (\d+)일/),[,title,sub]=name.match(/^(.*?)(?: \((.*)\))?$/);

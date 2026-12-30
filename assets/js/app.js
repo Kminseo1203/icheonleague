@@ -1,11 +1,12 @@
 import './animations.js';
 import './theme.js';
 import './extra.js';
+import './umpire.js';
 import {ready,fs,au,db,auth,ADMIN} from './firebase.js';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const REF='https://seoyeongjun658-boop.github.io/Icheon-League2027/';
-const TEAMS=[['신룡즈','증포 & 사동 연합','연두색 조끼','sinryong'],['근결 야구단','이천중 근결 동아리','학교 체육복 (남색)','geungyeol'],['송정중','송정중','미결정','songjeong'],['효양중','효양중 티볼부','미결정','hyoyang']];
+const TEAMS=[['신룡즈','증포 & 사동 연합','연두색 조끼','sinryong'],['근결 야구단','이천중 근결 동아리','남색 상의','geungyeol'],['송정중','송정중','검정색 상의','songjeong'],['효양중','효양중 티볼부','미결정','hyoyang']];
 const names=TEAMS.map(t=>t[0]);
 const S=[['사전 준비','합동 스프링캠프 (효양 피처 부족 대책 결정)','1월 16일'],
 ...[['1라운드','슈퍼리그 1차전 (송정 vs 신룡)','2월 20일'],['1라운드','메가리그 1차전 (이천 vs 효양)','2월 21일'],['1라운드','메가리그 2차전','2월 27일'],['1라운드','슈퍼리그 2차전','2월 28일']]];
@@ -61,6 +62,7 @@ function nextGame(){
 }
 
 const views={
+ async umpire(){return ''}, // 심판 화면은 umpire.js에서 그립니다.
  async admin(){return ''}, // 관리 화면은 extra.js에서 그립니다.
  async index(){const {games,html}=await standings();
   return nextGame()+`<div class="home-grid">${sec('리그 순위',html)}${sec('주요 일정',table(['단계','매치업','일자'],S.slice(0,5)))}</div>`+sec('최근 경기',scores(games.slice(0,5)));},
@@ -176,5 +178,7 @@ if(ready)au.onAuthStateChanged(auth,async u=>{
   user=u;admin=ok;const email=u?.email?.toLowerCase();
   const nav=$('.site-nav');$('#admin-link')?.remove();
   if(email===ADMIN)nav.insertAdjacentHTML('beforeend',`<a id="admin-link" class="nav-link${page==='admin'?' active':''}" href="admin.html">관리</a>`);
+  $('#ump-link')?.remove();
+  if(ok)nav.insertAdjacentHTML('beforeend',`<a id="ump-link" class="nav-link${page==='umpire'?' active':''}" href="umpire.html">심판</a>`);
   $('#login').textContent=u?`${u.displayName||'회원'} 님 · 로그아웃`:'Google 로그인';render()});
 else render();

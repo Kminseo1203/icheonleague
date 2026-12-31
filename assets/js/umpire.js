@@ -6,7 +6,7 @@ const TEAMS=['신룡즈','근결 야구단','송정중','효양중'];
 const seq=(name,n,away,home)=>Array.from({length:n},(_,i)=>({name:`${name} ${i+1}차전`,away,home}));
 const MATCHES=[...seq('슈퍼리그',2,'송정중','신룡즈'),...seq('메가리그',2,'근결 야구단','효양중'),...seq('플레이오프',3),...seq('패자부활전',3),...seq('와일드카드',3),...seq('이천 시리즈',5),{name:'친선경기'}];
 if(ready&&['umpire','index'].includes(page)){
-  const box=document.createElement('div');box.className=view.className+' ump';view.before(box);
+  const box=document.createElement('div');box.className=view.className+' ump'+(page==='umpire'?' wide':'');view.before(box);
   const live=fs.doc(db,'site','live');
   let g=null,admin=false,history=[],err='';
   document.head.insertAdjacentHTML('beforeend',`<style>
@@ -50,6 +50,15 @@ if(ready&&['umpire','index'].includes(page)){
 .diamond u.on{background:#ffc83d;border-color:#ffe39a}
 .diamond u:nth-child(1){right:4px;top:44px}.diamond u:nth-child(2){left:40px;top:8px}.diamond u:nth-child(3){left:4px;top:44px}
 .pad button.sel{background:#ffc83d;border-color:#ffc83d}
+.ump.wide{max-width:1120px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:24px}
+.cols>div:first-child{position:sticky;top:12px}.cols .score{margin:0}
+.cols .panel{margin-bottom:10px;padding:14px}
+.pad button{min-height:48px}.pad .big{min-height:64px}
+.pad button:hover{border-color:#0b1f4d}
+.pad .ball{background:#16804a}.pad .strike{background:#f2b705;color:#1d1600}
+.pad .hr{background:#d71f35;border-color:#d71f35;color:#fff}
+@media(max-width:860px){.cols{grid-template-columns:1fr}.cols>div:first-child{position:static}}
 </style>`);
 
   const dots=(k,n,max)=>`<span class="${k}">${k} ${Array.from({length:max},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>`;
@@ -64,7 +73,7 @@ if(ready&&['umpire','index'].includes(page)){
   const b=(a,l,c='')=>`<button type="button" class="${c}" data-u="${a}">${l}</button>`;
   const panel=(t,body,two='')=>`<div class="panel"><h3>${t}</h3><div class="pad${two}">${body}</div></div>`;
   const pad=()=>panel('투구',b('ball','볼','big ball')+b('strike','스트라이크','big strike')+b('foul','파울')+b('out','아웃','danger')+b('hbp','사구'))
-    +panel('타격',b('h1','1루타')+b('h2','2루타')+b('h3','3루타')+b('h4','홈런','big strike')+b('next','타석 종료','big ball'))
+    +panel('타격',b('h1','1루타')+b('h2','2루타')+b('h3','3루타')+b('h4','홈런','hr')+b('next','타석 종료'))
     +panel('주자 (누르면 켜기/끄기)',g.bases.map((x,i)=>b('b'+i,`${i+1}루`,x?'sel':'')).join(''))
     +panel('점수 직접 수정',b('as+',`${esc(g.away)} +1`,'plus')+b('hs+',`${esc(g.home)} +1`,'plus')+b('as-','원정 −1')+b('hs-','홈 −1'),' two')
     +panel('경기 진행',b('undo','되돌리기')+b('half','공수 교대')+b('end','경기 종료','danger'));
@@ -72,7 +81,7 @@ if(ready&&['umpire','index'].includes(page)){
     if(page==='index'){box.innerHTML=g?.on?board():'';return}
     if(!admin){box.innerHTML='<p class="notice">관리자만 사용할 수 있습니다. 관리자 계정으로 로그인하세요.</p>';return}
     box.innerHTML=(err?`<p class="notice">${err}</p>`:'')+(g?.on
-      ?board()+pad()
+      ?`<div class="cols"><div>${board()}</div><div>${pad()}</div></div>`
       :`<form class="panel setup"><label>경기 선택<select name="match">${MATCHES.map((m,i)=>`<option value="${i}">${m.name}</option>`).join('')}</select></label>
         <label>시즌<select name="league"><option>썸머리그</option><option>윈터리그</option></select></label>
         <label>원정 팀<select name="away">${opts(MATCHES[0].away)}</select></label><label>홈 팀<select name="home">${opts(MATCHES[0].home)}</select></label><button>경기 시작</button></form>`);

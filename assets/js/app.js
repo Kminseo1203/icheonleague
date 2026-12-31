@@ -137,8 +137,8 @@ function privacy(){
 .pv select:focus-visible{outline:2px solid #1b64da;outline-offset:1px;border-color:#1b64da}
 </style>`);
   const d=document.createElement('dialog');d.className='pv';
-  const rows=[['수집 항목','Google 계정의 이름, 이메일, 프로필 정보, 사용자 식별번호. Google Firebase가 로그인 처리 중 접속 기록(IP 등)을 남길 수 있습니다.'],
-    ['이용 목적','게시판 글쓰기, 관리자 권한 확인. 생년월일은 나이 확인에만 쓰고 저장하지 않습니다.'],['보관 기간','삭제를 요청하거나 사이트 운영이 끝날 때까지'],['외부 서비스','Google Firebase (국외 서버일 수 있음)'],
+  const rows=[['수집 항목','Google 계정의 이름, 이메일, 프로필 정보, 사용자 식별번호, 접속 IP, 가입일, 최근 접속일. 가입 정보와 IP는 최고 관리자만 볼 수 있습니다.'],
+    ['이용 목적','게시판 글쓰기, 관리자 권한 확인, 가입 현황 관리, 부정 이용 확인. 생년월일은 나이 확인에만 쓰고 저장하지 않습니다.'],['보관 기간','삭제를 요청하거나 사이트 운영이 끝날 때까지'],['외부 서비스','Google Firebase (국외 서버일 수 있음), IP 확인용 ipify(api.ipify.org)'],
     ['이용자의 권리',`동의를 거부할 수 있으며 이 경우 로그인할 수 없습니다. 열람, 정정, 삭제는 ${ADMIN} 으로 요청해 주세요.`]];
   d.innerHTML=`<header><h2>개인정보 처리방침</h2><p>만 14세 이상만 로그인할 수 있습니다. 읽기는 로그인 없이 가능합니다.</p></header>
   <div class="body"><dl>${rows.map(([t,v])=>`<div><dt>${t}</dt><dd>${v}</dd></div>`).join('')}</dl></div>
@@ -156,6 +156,7 @@ function privacy(){
     let blocked=false;try{blocked=!!localStorage.getItem('il_u14')}catch{}
     if(blocked||birth()>limit){try{localStorage.setItem('il_u14','1')}catch{}
       d.close();return alert('만 14세 미만은 가입할 수 없습니다. 글 읽기는 그대로 이용할 수 있어요.')}
+    try{localStorage.setItem('il_consent2','1')}catch{}
     const login=au.signInWithPopup(auth,new au.GoogleAuthProvider());d.close();
     try{welcome((await login).user)}catch(e){alert('로그인하지 못했습니다.')}};
   document.body.append(d);d.showModal();
@@ -167,6 +168,14 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-open],[data-write],[data-page-no]');
   if(t?.dataset.write==='1'&&ready&&!user)return privacy();
   if(t){const d=t.dataset;if('open'in d)openId=d.open;if('write'in d)writing=d.write==='1';if(d.pageNo)pageNo=Number(d.pageNo);return render()}const d=e.target.dataset?.del;if(d&&confirm('삭제할까요?')){try{await fs.deleteDoc(fs.doc(db,...d.split('/')));openId='';render()}catch(err){alert('삭제하지 못했습니다.')}}});
+// 동의하고 로그인한 사람의 가입 정보를 기록합니다.
+async function record(u){
+  try{const ref=fs.doc(db,'members',u.email.toLowerCase());
+    const ip=await fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(j=>j.ip,()=>'');
+    const old=(await fs.getDoc(ref)).data();
+    await fs.setDoc(ref,{name:(u.displayName||'회원').slice(0,30),ip,joinedAt:old?.joinedAt||fs.serverTimestamp(),lastAt:fs.serverTimestamp()});
+  }catch(e){console.error(e)}
+}
 async function isAdmin(u){
   const email=u.email.toLowerCase();
   return u.emailVerified&&(email===ADMIN||(await fs.getDoc(fs.doc(db,'admins',email))).exists());
@@ -175,6 +184,9 @@ if(ready)au.onAuthStateChanged(auth,async u=>{
   let ok=false;
   if(u?.isAnonymous){await au.signOut(auth);return}
   if(u)try{ok=await isAdmin(u)}catch(e){console.error(e)}
+  if(u){let agreed=false;try{agreed=!!localStorage.getItem('il_consent2')}catch{}
+    if(!agreed){await au.signOut(auth);return} // 바뀐 처리방침에 다시 동의받습니다.
+    record(u)}
   user=u;admin=ok;const email=u?.email?.toLowerCase();
   const nav=$('.site-nav');$('#admin-link')?.remove();
   if(email===ADMIN)nav.insertAdjacentHTML('beforeend',`<a id="admin-link" class="nav-link${page==='admin'?' active':''}" href="admin.html">관리</a>`);

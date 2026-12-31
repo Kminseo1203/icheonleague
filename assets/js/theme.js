@@ -52,3 +52,6 @@ body{font-family:'IBM Plex Sans KR',system-ui,sans-serif!important;background:#f
 .table-wrap{box-shadow:none!important;border:1px solid #e2e6ef}
 @media(max-width:700px){.next{grid-template-columns:1fr;gap:14px;padding:22px}.next a{text-align:center}}
 </style>`);
+// 모든 페이지의 파비콘
+document.querySelectorAll('link[rel~="icon"]').forEach(l=>l.remove());
+document.head.insertAdjacentHTML('beforeend','<link rel="icon" type="image/png" href="assets/img/logo.png"><link rel="apple-touch-icon" href="assets/img/logo.png">');

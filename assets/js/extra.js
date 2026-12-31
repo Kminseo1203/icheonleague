@@ -35,6 +35,14 @@ style.textContent=`
 .news-view{max-width:760px;margin:auto;background:#fff;border:1px solid #e5e8eb;border-radius:14px;padding:clamp(20px,4vw,40px)}
 .news-view img{max-width:100%;border-radius:10px}
 .news-view .body{white-space:pre-wrap;line-height:1.8;margin:20px 0}`;
+style.textContent+=`
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,220px));gap:14px;margin-top:32px}
+.stats div{background:#fff;border:1px solid #e2e6ef;border-top:4px solid #0b1f4d;border-radius:8px;padding:16px 20px}
+.stats span{font-size:13px;color:#6b7690}.stats b{display:block;font-size:32px;color:#0b1f4d}
+body[data-page=admin] .data-table :is(th,td){text-align:left;padding-left:20px;white-space:nowrap}
+body[data-page=admin] .data-table td:last-child{text-align:right;padding-right:20px}
+body[data-page=admin] .edit{display:flex;gap:8px;margin-top:12px;max-width:460px}
+body[data-page=admin] .edit input{flex:1;min-width:0;padding:11px 14px}`;
 document.head.append(style);
 
 const ref=(c,id)=>fs.doc(db,c,id);
@@ -53,8 +61,11 @@ function onSubmit(sel,fn){const f=box.querySelector(sel);if(!f)return;
 // ---- 홈: 최고 관리자 전용 ----
 async function home(){
   if(!main){box.innerHTML='<p class="notice">최고 관리자만 볼 수 있는 페이지입니다. 관리자 계정으로 로그인하세요.</p>';return}
-  const ads=await list('admins');
-  box.innerHTML=sec('일반 관리자',table(['이메일',''],ads.map(a=>[esc(a.id),btn('del-admins',a.id,'해제')]))
+  const [ads,mem]=await Promise.all([list('admins'),list('members')]);
+  const when=t=>t?.toDate?t.toDate().toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'}):'-';
+  box.innerHTML=`<div class="stats"><div><span>가입자</span><b>${mem.length}</b></div><div><span>일반 관리자</span><b>${ads.length}</b></div></div>`
+    +sec(`가입 현황`,table(['이름','이메일','가입일','최근 접속','IP',''],mem.map(m=>[esc(m.name),esc(m.id),when(m.joinedAt),when(m.lastAt),esc(m.ip||'-'),btn('del-members',m.id,'기록 삭제')])))
+    +sec('일반 관리자',table(['이메일',''],ads.map(a=>[esc(a.id),btn('del-admins',a.id,'해제')]))
     +'<form class="edit" id="adm"><input name="email" type="email" placeholder="Google 이메일" required><button class="btn btn-sm">관리자 등록</button></form>');
   onSubmit('#adm',f=>fs.setDoc(ref('admins',f.email.value.trim().toLowerCase()),{createdAt:fs.serverTimestamp()}));
 }

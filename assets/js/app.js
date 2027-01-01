@@ -137,7 +137,7 @@ function privacy(){
 .pv select:focus-visible{outline:2px solid #1b64da;outline-offset:1px;border-color:#1b64da}
 </style>`);
   const d=document.createElement('dialog');d.className='pv';
-  const rows=[['수집 항목','Google 계정의 이름, 이메일, 프로필 정보, 사용자 식별번호, 접속 IP, 가입일, 최근 접속일. 가입 정보와 IP는 최고 관리자만 볼 수 있습니다.'],
+  const rows=[['수집 항목','Google 계정의 이름, 이메일, 프로필 정보, 사용자 식별번호, 접속 IP, 가입일, 최근 접속일. 가입 정보와 IP는 최고 관리자만 볼 수 있습니다. 접속 IP는 부정 이용 차단 확인에도 쓰입니다.'],
     ['이용 목적','게시판 글쓰기, 관리자 권한 확인, 가입 현황 관리, 부정 이용 확인. 생년월일은 나이 확인에만 쓰고 저장하지 않습니다.'],['보관 기간','삭제를 요청하거나 사이트 운영이 끝날 때까지'],['외부 서비스','Google Firebase (국외 서버일 수 있음), IP 확인용 ipify(api.ipify.org)'],
     ['이용자의 권리',`동의를 거부할 수 있으며 이 경우 로그인할 수 없습니다. 열람, 정정, 삭제는 ${ADMIN} 으로 요청해 주세요.`]];
   d.innerHTML=`<header><h2>개인정보 처리방침</h2><p>만 14세 이상만 로그인할 수 있습니다. 읽기는 로그인 없이 가능합니다.</p></header>
@@ -168,10 +168,34 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-open],[data-write],[data-page-no]');
   if(t?.dataset.write==='1'&&ready&&!user)return privacy();
   if(t){const d=t.dataset;if('open'in d)openId=d.open;if('write'in d)writing=d.write==='1';if(d.pageNo)pageNo=Number(d.pageNo);return render()}const d=e.target.dataset?.del;if(d&&confirm('삭제할까요?')){try{await fs.deleteDoc(fs.doc(db,...d.split('/')));openId='';render()}catch(err){alert('삭제하지 못했습니다.')}}});
+// 접속 IP를 한 번만 조회해 재사용합니다.
+let myIp='';
+async function getIp(){
+  if(myIp)return myIp;
+  try{myIp=await fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(j=>j.ip)}catch{myIp=''}
+  return myIp;
+}
+// 차단된 사람에게는 이 화면만 보이게 합니다.
+function blockScreen(){
+  if($('#blocked'))return;
+  document.head.insertAdjacentHTML('beforeend',`<style>
+#blocked{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#0b1f4d;color:#fff;text-align:center;padding:24px;font-family:'IBM Plex Sans KR',system-ui,sans-serif}
+#blocked img{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:14px;padding:6px;margin-bottom:22px}
+#blocked h2{margin:0 0 10px;font-size:clamp(20px,4vw,28px);border-top:4px solid #d71f35;padding-top:18px}
+#blocked p{margin:0;color:#aab4d1;font-size:14px}
+body.il-banned>:not(#blocked){display:none!important}</style>`);
+  document.body.insertAdjacentHTML('beforeend','<div id="blocked"><div><img src="assets/img/logo.png" alt="이천 리그"><h2>해당 사이트에 대한 접근 권한이 없습니다.</h2><p>문의가 필요하면 최고 관리자에게 연락하세요.</p></div></div>');
+  document.body.classList.add('il-banned');
+}
+// 접속 IP가 차단 목록에 있으면 로그인 여부와 상관없이 막습니다.
+if(ready)getIp().then(async ip=>{
+  if(!ip)return;
+  try{if((await fs.getDoc(fs.doc(db,'ipbans',ip))).exists())blockScreen()}catch(e){console.error(e)}
+});
 // 동의하고 로그인한 사람의 가입 정보를 기록합니다.
 async function record(u){
   try{const ref=fs.doc(db,'members',u.email.toLowerCase());
-    const ip=await fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(j=>j.ip,()=>'');
+    const ip=await getIp();
     const old=(await fs.getDoc(ref)).data();
     await fs.setDoc(ref,{name:(u.displayName||'회원').slice(0,30),ip,joinedAt:old?.joinedAt||fs.serverTimestamp(),lastAt:fs.serverTimestamp()});
   }catch(e){console.error(e)}
@@ -186,6 +210,11 @@ if(ready)au.onAuthStateChanged(auth,async u=>{
   if(u)try{ok=await isAdmin(u)}catch(e){console.error(e)}
   if(u){let agreed=false;try{agreed=!!localStorage.getItem('il_consent2')}catch{}
     if(!agreed){await au.signOut(auth);return} // 바뀐 처리방침에 다시 동의받습니다.
+    const em=u.email.toLowerCase();
+    if(em!==ADMIN){try{
+      const [eb,ib]=await Promise.all([fs.getDoc(fs.doc(db,'bans',em)),getIp().then(ip=>ip?fs.getDoc(fs.doc(db,'ipbans',ip)):null)]);
+      if(eb.exists()||ib?.exists()){await au.signOut(auth);blockScreen();return}
+    }catch(e){console.error(e)}}
     record(u)}
   user=u;admin=ok;const email=u?.email?.toLowerCase();
   const nav=$('.site-nav');$('#admin-link')?.remove();

@@ -61,13 +61,19 @@ function onSubmit(sel,fn){const f=box.querySelector(sel);if(!f)return;
 // ---- 홈: 최고 관리자 전용 ----
 async function home(){
   if(!main){box.innerHTML='<p class="notice">최고 관리자만 볼 수 있는 페이지입니다. 관리자 계정으로 로그인하세요.</p>';return}
-  const [ads,mem]=await Promise.all([list('admins'),list('members')]);
+  const [ads,mem,bans,ipbans]=await Promise.all([list('admins'),list('members'),list('bans'),list('ipbans')]);
   const when=t=>t?.toDate?t.toDate().toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'}):'-';
   box.innerHTML=`<div class="stats"><div><span>가입자</span><b>${mem.length}</b></div><div><span>일반 관리자</span><b>${ads.length}</b></div></div>`
-    +sec(`가입 현황`,table(['이름','이메일','가입일','최근 접속','IP',''],mem.map(m=>[esc(m.name),esc(m.id),when(m.joinedAt),when(m.lastAt),esc(m.ip||'-'),btn('del-members',m.id,'기록 삭제')])))
+    +sec(`가입 현황`,table(['이름','이메일','가입일','최근 접속','IP',''],mem.map(m=>[esc(m.name),esc(m.id),when(m.joinedAt),when(m.lastAt),esc(m.ip||'-'),
+      m.id===ADMIN?'':btn('del-members',m.id,'기록 삭제')+btn('ban',m.id,'이메일 차단')+(m.ip?btn('ipban',m.ip,'IP 차단'):'')])))
+    +sec('차단 목록',table(['구분','대상',''],[...bans.map(b=>['이메일',esc(b.id),btn('del-bans',b.id,'해제')]),...ipbans.map(b=>['IP',esc(b.id),btn('del-ipbans',b.id,'해제')])])
+      +'<form class="edit" id="banf"><input name="target" placeholder="차단할 이메일 또는 IP" required><button class="btn btn-sm">차단</button></form>')
     +sec('일반 관리자',table(['이메일',''],ads.map(a=>[esc(a.id),btn('del-admins',a.id,'해제')]))
     +'<form class="edit" id="adm"><input name="email" type="email" placeholder="Google 이메일" required><button class="btn btn-sm">관리자 등록</button></form>');
   onSubmit('#adm',f=>fs.setDoc(ref('admins',f.email.value.trim().toLowerCase()),{createdAt:fs.serverTimestamp()}));
+  onSubmit('#banf',f=>{const t=f.target.value.trim();
+    if(t.toLowerCase()===ADMIN)throw new Error('최고 관리자는 차단할 수 없습니다.');
+    return fs.setDoc(ref(t.includes('@')?'bans':'ipbans', t.includes('@')?t.toLowerCase():t),{createdAt:fs.serverTimestamp()})});
 }
 
 // ---- 참가 구단: 명단과 라인업 ----
@@ -130,6 +136,10 @@ box.addEventListener('click',async e=>{
   const {act,id}=e.target.dataset;if(!act)return;
   try{
     if(act==='cat')cat=id;
+    else if(act==='ban'||act==='ipban'){
+      if(!confirm(`${act==='ban'?'이메일':'IP'} "${id}"을(를) 차단할까요?`))return;
+      await fs.setDoc(ref(act==='ban'?'bans':'ipbans',id),{createdAt:fs.serverTimestamp()});
+    }
     else{if(!confirm('진행할까요?'))return;
       await fs.deleteDoc(ref(act.slice(4),id));
       if(act==='del-news')history.replaceState(null,'',location.pathname)}

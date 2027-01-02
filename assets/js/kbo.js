@@ -74,7 +74,7 @@ body.kbo-on .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>`);
 
 // 구단별 표(팀 명단·라인업)는 탭으로 한 구단씩 보여 줍니다.
-const NAMES=['신룡즈','근결 야구단','송정중','효양중'];
+const NAMES=['신룡즈','이천 근결 야구단','송정 스카이즈','효양중'];
 let team=NAMES[0];
 function pick(){
   document.querySelectorAll('.section.kbo-tabbed').forEach(s=>{

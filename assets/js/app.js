@@ -75,6 +75,32 @@ function nextGame(){
   return '';
 }
 
+// 대진표 그림: 2위·3위 → 플레이오프 → 이천 시리즈 ← 1위
+const bracketCss=`<style>
+.br-wrap{overflow-x:auto;border-top:1px solid #000;border-bottom:1px solid #ccc;padding:20px 0}
+.br{display:grid;grid-template-columns:170px 40px 170px 40px 170px;grid-template-rows:24px repeat(3,64px);width:max-content;margin:0 auto;align-items:center;font-size:14px;color:#222}
+.br h4{grid-row:1;margin:0;text-align:center;font-size:13px;color:#777}
+.br-team{border:1px solid #ccc;background:#fff;padding:11px 8px;text-align:center}
+.br-team.win{background:#000;border-color:#000;color:#fff;font-weight:700}
+.br-team small{display:block;font-size:11px;color:#999}
+.br-join{align-self:stretch;position:relative}
+.br-join::before{content:'';position:absolute;left:0;width:50%;top:var(--t);bottom:var(--b);border:2px solid #222;border-left:0}
+.br-join::after{content:'';position:absolute;left:50%;right:0;top:var(--m);border-top:2px solid #222}
+.br-edit{margin-top:12px}.br-edit summary{display:inline-block;list-style:none;cursor:pointer}
+</style>`;
+function tree(po,fin){
+  const box=(m,side,seed,col,row)=>{const n=m[side],known=n&&n!=='미정';
+    return `<div class="br-team${known&&m.win===n?' win':''}" style="grid-column:${col};grid-row:${row}">${known?esc(n):seed}${known?`<small>${seed}</small>`:''}</div>`};
+  const head=(t,m,col)=>`<h4 style="grid-column:${col}">${t}${m?.score?' · '+esc(m.score):''}</h4>`;
+  const champ=fin.win&&fin.win!=='미정';
+  return `<div class="br-wrap"><div class="br">${head('플레이오프',po,1)}${head('이천 시리즈',fin,3)}${head('우승',null,5)}
+  ${box(po,'a','정규리그 2위',1,2)}${box(po,'b','정규리그 3위',1,3)}
+  <div class="br-join" style="grid-column:2;grid-row:2/4;--t:32px;--b:32px;--m:50%"></div>
+  ${box(fin,'a','플레이오프 승자',3,'2/4')}${box(fin,'b','정규리그 1위',3,4)}
+  <div class="br-join" style="grid-column:4;grid-row:2/5;--t:64px;--b:32px;--m:calc(50% + 16px)"></div>
+  <div class="br-team${champ?' win':''}" style="grid-column:5;grid-row:2/5;transform:translateY(16px)">${champ?'🏆 '+esc(fin.win):'우승팀'}</div></div></div>`;
+}
+
 const views={
  async umpire(){return ''}, // 심판 화면은 umpire.js에서 그립니다.
  async admin(){return ''}, // 관리 화면은 extra.js에서 그립니다.
@@ -82,8 +108,8 @@ const views={
   return `<div class="home-grid">${sec('리그 순위',html)}${sec('주요 일정',table(['단계','매치업','일자'],S.slice(0,5)))}</div>`+sec('최근 경기',scores(games.slice(0,5)));},
  async schedule(){const {games}=await standings();
   return sec('썸머리그 일정',schedule()+'<p>윈터리그 일정은 추후 확정 예정입니다.</p>')+sec('경기 결과',(admin?form('game',sel('league',['썸머리그','윈터리그','이천 시리즈','친선경기'])+input('date','날짜','date')+sel('away',names)+input('as','원정 점수','number')+sel('home',names)+input('hs','홈 점수','number'),'점수 등록'):'')+scores(games));},
- async bracket(){let out='';for(const [id,t] of [['summer','썸머리그'],['winter','윈터리그']]){const b=await one('bracket_'+id);
-  out+=sec(t+' 대진표',table(['경기','팀 A','점수','팀 B','승리'],SLOTS.map((s,i)=>{const m=b['m'+i]||{};return[id==='winter'&&i<0?s.split(':')[0]:s,esc(m.a||'미정'),esc(m.score||'-'),esc(m.b||'미정'),esc(m.win||'미정')]}))+(admin?form('br_'+id,sel('slot',SLOTS.map(s=>s.split(':')[0]))+sel('a',['미정',...names])+input('score','점수 (예: 2:1)','text',10)+sel('b',['미정',...names])+sel('win',['미정',...names])):''));}return out;},
+ async bracket(){let out=bracketCss;for(const [id,t] of [['summer','썸머리그'],['winter','윈터리그']]){const d=await one('bracket_'+id);
+  out+=sec(t+' 대진표',tree(d.m0||{},d.m1||{})+(admin?`<details class="br-edit"><summary class="btn btn-sm">결과 입력</summary>`+form('br_'+id,sel('slot',SLOTS.map(s=>s.split(':')[0]))+sel('a',['미정',...names])+input('score','점수 (예: 2:1)','text',10)+sel('b',['미정',...names])+sel('win',['미정',...names]))+'</details>':''));}return out;},
  async teams(){return sec('참가 3개 구단',`<div class="cards">${TEAMS.map(t=>`<article><img src="${['hyoyang','geungyeol','songjeong'].includes(t[3])?'assets/img/':REF}${t[3]}.png" alt="${t[0]} 로고"><h3>${t[0]}</h3><p>${t[1]}</p><p>유니폼: ${t[2]}</p></article>`).join('')}</div>`);},
  async rules(){return rulesView()},
  async awards(){const a=await one('awards');return sec('수상 현황',table(['부문','수상자','소속'],AWARDS.map((n,i)=>[n,esc(a['a'+i]?.who||'미확정'),esc(a['a'+i]?.team||'-')]))+(admin?form('award',sel('award',AWARDS)+input('who','수상자 (초기화: 미확정)','text',20)+sel('team',['-',...names])):''));},

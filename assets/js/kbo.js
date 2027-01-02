@@ -53,7 +53,7 @@ body.kbo-on .sch-card time b{font-size:14px;color:#222;margin-left:4px}
 body.kbo-on .sch-card time b::after{content:'일'}
 body.kbo-on .sch-card li div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
 
-body.kbo-on .cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:2px solid #000;border-bottom:1px solid #ccc}
+body.kbo-on .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:2px solid #000;border-bottom:1px solid #ccc}
 body.kbo-on .cards article{border:0!important;padding:24px 8px;transform:none;box-shadow:none}
 body.kbo-on .cards article img{width:88px;height:88px;transform:none}
 
@@ -70,11 +70,11 @@ body.kbo-on .kbo-tabbed form select[name=team]{display:none}
 
 @media(max-width:700px){
 body.kbo-on .sch-card,body.kbo-on .sch-card.final{grid-template-columns:minmax(0,1fr)}
-body.kbo-on .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+body.kbo-on .cards{grid-template-columns:minmax(0,1fr)}}
 </style>`);
 
 // 구단별 표(팀 명단·라인업)는 탭으로 한 구단씩 보여 줍니다.
-const NAMES=['신룡즈','이천 근결 야구단','송정 스카이즈','효양중'];
+const NAMES=['신룡즈','이천 근결 야구단','송정 스카이즈'];
 let team=NAMES[0];
 function pick(){
   document.querySelectorAll('.section.kbo-tabbed').forEach(s=>{

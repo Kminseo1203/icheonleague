@@ -3,7 +3,7 @@ import {ready,fs,au,db,auth,ADMIN} from './firebase.js';
 
 const page=document.body.dataset.page, view=document.querySelector('#view');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TEAMS={sinryong:'신룡즈',geungyeol:'이천 근결 야구단',songjeong:'송정 스카이즈',hyoyang:'효양중'};
+const TEAMS={sinryong:'신룡즈',geungyeol:'이천 근결 야구단',songjeong:'송정 스카이즈'};
 const POS=['투수','포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수','지명타자'];
 const CATS=['리그 소식','경기 결과','인터뷰','공지'];
 const box=document.createElement('div');box.className=view.className;view.after(box);

@@ -1,16 +1,23 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>이천 리그 E-BOOK</title>
 <link rel="icon" type="image/png" href="assets/img/logo.png">
 <style>
-html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#2b2f36;color:#fff;font-family:system-ui,sans-serif}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:radial-gradient(circle at 50% 40%,#233a6b,#08132c 75%);color:#fff;font-family:system-ui,sans-serif}
 header,footer{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px;font-size:14px}
 header a{color:#fff}h1{font-size:15px;margin:0}
 main{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;overflow:hidden}
-#book{position:relative;perspective:2400px}
+#book{position:relative;flex:none;perspective:2400px;cursor:pointer}
 .half,.leaf{position:absolute;top:0;height:100%}
-.leaf{transform-style:preserve-3d;z-index:2}
-.face{position:absolute;inset:0;backface-visibility:hidden;background:#fff}
+.half{background:#fff center/100% 100% no-repeat;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+/* 가운데로 말려 들어가는 굴곡 */
+.half::after{content:"";position:absolute;inset:0}
+.half.l::after{background:linear-gradient(270deg,rgba(0,0,0,.34),rgba(0,0,0,.1) 5%,rgba(255,255,255,.07) 13%,transparent 28%,transparent 94%,rgba(0,0,0,.12))}
+.half.r::after{background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(0,0,0,.1) 5%,rgba(255,255,255,.07) 13%,transparent 28%,transparent 94%,rgba(0,0,0,.12))}
+.leaf{z-index:2;transform-style:preserve-3d}
+.strip{position:absolute;top:0;height:100%;transform-origin:left center;transform-style:preserve-3d}
+.face{position:absolute;top:0;left:0;bottom:0;right:-1px;backface-visibility:hidden;background:#fff no-repeat}
 .face.back{transform:rotateY(180deg)}
-img{display:block;width:100%;height:100%}
+.face::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--s,0)}
 button{padding:8px 18px;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.35;cursor:default}
 </style></head><body>
 <header><a href="rules.html">← 자료실</a><h1></h1></header><main><div id="book"></div></main>
@@ -20,44 +27,94 @@ import {BOOKS} from './assets/js/library.js';
 const $=s=>document.querySelector(s);
 const b=BOOKS.find(x=>x.id===new URLSearchParams(location.search).get('book'))||BOOKS[0];
 const main=$('main'),book=$('#book'),prev=$('#prev'),next=$('#next'),wide=matchMedia('(min-width:800px)');
-let p=1,busy=false;
+const N=16; // 종이 조각 수 (많을수록 부드럽게 휩니다)
+let p=1,busy=false,W=0,H=0;
 $('h1').textContent=`2027 이천 리그 ${b.cat} 규정`;
 const has=n=>n>=1&&n<=b.pages;
-const img=n=>has(n)?`<img src="assets/rules/${b.id}-${n}.jpg" alt="${n}쪽">`:'';
-// 넓은 화면의 펼침면: [빈칸,1] [2,3] [4,5] …
+const src=n=>`assets/rules/${b.id}-${n}.jpg`;
+// 펼침면: [빈칸,1] [2,3] [4,5] …
 const left=q=>q-q%2;
+// 표지나 뒤표지 한 장만 있을 때는 책을 옮겨 가운데에 둡니다.
+const shift=q=>!wide.matches?0:q===0?-25:q+1>b.pages?25:0;
+
 function size(){
-  const r=(wide.matches?2:1)*595.92/842.88,h=Math.min(main.clientHeight-16,(main.clientWidth-16)/r);
-  book.style.height=h+'px';book.style.width=h*r+'px';
+  const r=595.92/842.88,c=wide.matches?2:1;
+  H=Math.floor(Math.min(main.clientHeight-24,(main.clientWidth-32)/(r*c)));
+  W=Math.floor(H*r);
+  book.style.width=W*c+'px';book.style.height=H+'px';
 }
-const half=(n,x,w)=>has(n)?`<div class="half" style="left:${x};width:${w}">${img(n)}</div>`:'';
+const half=(n,side,x)=>has(n)?`<div class="half ${side}" style="left:${x}px;width:${W}px;background-image:url(${src(n)})"></div>`:'';
 function draw(l,r){
-  book.innerHTML=wide.matches?half(l,'0','50%')+half(r,'50%','50%'):half(r,'0','100%');
+  book.innerHTML=wide.matches?half(l,'l',0)+half(r,'r',W):half(r,'r',0);
 }
-function status(){
-  const a=(wide.matches?[left(p),left(p)+1]:[p]).filter(has);
+function show(){
+  size();
+  const q=left(p);
+  wide.matches?draw(q,q+1):draw(0,p);
+  book.style.transform=`translateX(${shift(q)}%)`;
+  const a=(wide.matches?[q,q+1]:[p]).filter(has);
   $('#num').textContent=`${a.join('–')} / ${b.pages}`;
   prev.disabled=a[0]===1;next.disabled=a.at(-1)===b.pages;
 }
-function show(){size();wide.matches?draw(left(p),left(p)+1):draw(0,p);status()}
+
+// 얇은 조각을 이어 붙인 종이 한 장
+function makeLeaf(front,back){
+  const leaf=document.createElement('div');leaf.className='leaf';
+  leaf.style.cssText=`left:${wide.matches?W:0}px;width:${W}px`;
+  const sw=W/N,strips=[];let parent=leaf;
+  const face=(cls,n,x)=>{const f=document.createElement('div');f.className='face '+cls;
+    if(has(n)){f.style.backgroundImage=`url(${src(n)})`;f.style.backgroundSize=`${W}px ${H}px`;f.style.backgroundPosition=`${-x}px 0`}return f};
+  for(let i=0;i<N;i++){
+    const s=document.createElement('div');s.className='strip';
+    s.style.cssText=`left:${i?sw:0}px;width:${sw}px`;
+    s.append(face('front',front,i*sw),face('back',back,(N-1-i)*sw));
+    parent.append(s);parent=s;strips.push(s);
+  }
+  book.append(leaf);
+  return strips;
+}
+// t: 0(오른쪽에 펼쳐짐) → 1(왼쪽으로 넘어감)
+function bend(strips,t){
+  const base=-180*t,curl=Math.min(Math.sin(Math.PI*t)*70,-base),step=curl/(N-1);
+  strips.forEach((s,i)=>{
+    s.style.transform=`rotateY(${i?step:base}deg)`;
+    s.style.setProperty('--s',(Math.abs(Math.sin((base+step*i)*Math.PI/180))*.35).toFixed(3));
+  });
+}
+
 async function go(d){
   if(busy||(d<0?prev:next).disabled)return;
   busy=true;
   const w=wide.matches,old=p;
   p=w?Math.max(1,left(old)+2*d):old+d;
-  const ol=left(old),nl=left(p);
-  let front,back,from=0,to=-180,x=w?'50%':'0',origin='left';
-  if(w&&d>0){draw(ol,nl+1);front=ol+1;back=nl}
-  else if(w){draw(nl,ol+1);front=ol;back=nl+1;to=180;x='0';origin='right'}
-  else if(d>0){draw(0,p);front=old}
-  else{draw(0,old);front=p;from=-180;to=0}
-  book.insertAdjacentHTML('beforeend',`<div class="leaf" style="left:${x};width:${w?'50%':'100%'};transform-origin:${origin}"><div class="face">${img(front)}</div><div class="face back">${img(back)}</div></div>`);
-  const leaf=book.lastElementChild;
-  await Promise.all([...book.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
-  await leaf.animate([{transform:`rotateY(${from}deg)`,filter:'brightness(1)'},{filter:'brightness(.85)',offset:.5},{transform:`rotateY(${to}deg)`,filter:'brightness(1)'}],{duration:700,easing:'ease-in-out',fill:'forwards'}).finished;
-  busy=false;show();
+  const from=left(old),to=left(p),lo=Math.min(from,to),hi=Math.max(from,to);
+  const low=Math.min(old,p),high=Math.max(old,p);
+  // 넘기기 전에 필요한 쪽을 먼저 불러옵니다.
+  await Promise.all([lo,lo+1,hi,hi+1,low,high].filter(has).map(n=>{
+    const i=new Image();i.src=src(n);return i.decode().catch(()=>{})}));
+  w?draw(lo,hi+1):draw(0,high);
+  const strips=w?makeLeaf(lo+1,hi):makeLeaf(low,0);
+  const ms=matchMedia('(prefers-reduced-motion:reduce)').matches?1:900;
+  const a=shift(from),z=shift(to);
+  let start;
+  const frame=now=>{
+    start??=now;
+    const k=Math.min(1,(now-start)/ms),e=(1-Math.cos(Math.PI*k))/2;
+    bend(strips,d>0?e:1-e);
+    if(w)book.style.transform=`translateX(${a+(z-a)*e}%)`;
+    if(k<1)return requestAnimationFrame(frame);
+    busy=false;show();
+  };
+  bend(strips,d>0?0:1);
+  requestAnimationFrame(frame);
 }
 prev.onclick=()=>go(-1);next.onclick=()=>go(1);
+// 표지를 누르면 펼치고, 펼친 뒤에는 누른 쪽으로 넘깁니다.
+book.onclick=e=>{
+  if(prev.disabled)return go(1);
+  if(next.disabled)return go(-1);
+  const r=book.getBoundingClientRect();go(e.clientX>r.left+r.width/2?1:-1);
+};
 onkeydown=e=>{if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)};
 let sx;main.ontouchstart=e=>sx=e.touches[0].clientX;
 main.ontouchend=e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50)go(d<0?1:-1)};

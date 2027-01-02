@@ -3,6 +3,7 @@ import './animations.js';
 import './theme.js';
 import './extra.js';
 import './umpire.js';
+import './kbo.js';
 import {ready,fs,au,db,auth,ADMIN} from './firebase.js';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -8,13 +8,13 @@ import {ready,fs,au,db,auth,ADMIN} from './firebase.js';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const REF='https://seoyeongjun658-boop.github.io/Icheon-League2027/';
-const TEAMS=[['신룡즈','증포 & 사동 연합 야구부','연두색 조끼','sinryong'],['이천 근결 야구단','이천중 야구부','학교 체육복 (남색)','geungyeol'],['송정 스카이즈','송정중 야구부','검정색','songjeong'],['효양중','효양중 티볼부','미결정','hyoyang']];
+const TEAMS=[['신룡즈','증포 & 사동 연합 야구부','연두색 조끼','sinryong'],['이천 근결 야구단','이천중 야구부','학교 체육복 (남색)','geungyeol'],['송정 스카이즈','송정중 야구부','검정색','songjeong']];
 const names=TEAMS.map(t=>t[0]);
 const S=[['사전 준비','합동 스프링캠프','1월 16일'],
-['1라운드','슈퍼게임 (송정 vs 신룡)','2월 20일'],['1라운드','메가게임 (이천 vs 효양)','2월 21일'],
+['1라운드','슈퍼게임 (송정 vs 신룡)','2월 20일'],['1라운드','메가게임','2월 21일'],
 ['2라운드','플레이오프','3월 6일'],['2라운드','패자 부활전','3월 13일'],['3라운드','와일드카드','3월 27일']];
 ['4월 10일','4월 24일','5월 8일'].forEach((d,i)=>S.push(['결승 (3전 2선승)',`이천 시리즈 ${i+1}차전`,d]));
-const SLOTS=['슈퍼 게임: 송정중 vs 신룡즈','메가 게임: 근결 야구단 vs 효양중','플레이오프','패자 부활전','와일드카드','이천 시리즈'];
+const SLOTS=['슈퍼 게임: 송정 스카이즈 vs 신룡즈','메가 게임: 대진 미정','플레이오프','패자 부활전','와일드카드','이천 시리즈'];
 const AWARDS=['슈퍼 글러브 투수','슈퍼 글러브 포수','슈퍼 글러브 내야수 1','슈퍼 글러브 내야수 2','슈퍼 글러브 내야수 3','슈퍼 글러브 내야수 4','슈퍼 글러브 외야수 1','슈퍼 글러브 외야수 2','슈퍼 글러브 외야수 3','타율상','출루상','홈런상','최동원상','리그 MVP'];
 const page=document.body.dataset.page;
 const NAV=[['index','홈'],['schedule','리그 일정'],['bracket','대진표'],['teams','참가 구단'],['rules','규정'],['awards','시상'],['news','뉴스'],['community','커뮤니티']];
@@ -71,7 +71,7 @@ const views={
   return sec('썸머리그 일정',schedule()+'<p>윈터리그 일정은 추후 확정 예정입니다.</p>')+sec('경기 결과',(admin?form('game',sel('league',['썸머리그','윈터리그','이천 시리즈','친선경기'])+input('date','날짜','date')+sel('away',names)+input('as','원정 점수','number')+sel('home',names)+input('hs','홈 점수','number'),'점수 등록'):'')+scores(games));},
  async bracket(){let out='';for(const [id,t] of [['summer','썸머리그'],['winter','윈터리그']]){const b=await one('bracket_'+id);
   out+=sec(t+' 대진표',table(['경기','팀 A','점수','팀 B','승리'],SLOTS.map((s,i)=>{const m=b['m'+i]||{};return[id==='winter'&&i<2?s.split(':')[0]:s,esc(m.a||'미정'),esc(m.score||'-'),esc(m.b||'미정'),esc(m.win||'미정')]}))+(admin?form('br_'+id,sel('slot',SLOTS.map(s=>s.split(':')[0]))+sel('a',['미정',...names])+input('score','점수 (예: 2:1)','text',10)+sel('b',['미정',...names])+sel('win',['미정',...names])):''));}return out;},
- async teams(){return sec('참가 4개 구단',`<div class="cards">${TEAMS.map(t=>`<article><img src="${['hyoyang','geungyeol','songjeong'].includes(t[3])?'assets/img/':REF}${t[3]}.png" alt="${t[0]} 로고"><h3>${t[0]}</h3><p>${t[1]}</p><p>유니폼: ${t[2]}</p></article>`).join('')}</div>`);},
+ async teams(){return sec('참가 3개 구단',`<div class="cards">${TEAMS.map(t=>`<article><img src="${['hyoyang','geungyeol','songjeong'].includes(t[3])?'assets/img/':REF}${t[3]}.png" alt="${t[0]} 로고"><h3>${t[0]}</h3><p>${t[1]}</p><p>유니폼: ${t[2]}</p></article>`).join('')}</div>`);},
  async rules(){return rulesView()},
  async awards(){const a=await one('awards');return sec('수상 현황',table(['부문','수상자','소속'],AWARDS.map((n,i)=>[n,esc(a['a'+i]?.who||'미확정'),esc(a['a'+i]?.team||'-')]))+(admin?form('award',sel('award',AWARDS)+input('who','수상자 (초기화: 미확정)','text',20)+sel('team',['-',...names])):''));},
  async news(){return ''}, // 뉴스 게시판은 extra.js에서 그립니다.

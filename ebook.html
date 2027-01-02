@@ -1,0 +1,64 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>이천 리그 E-BOOK</title>
+<style>
+html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#2b2f36;color:#fff;font-family:system-ui,sans-serif}
+header,footer{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px;font-size:14px}
+header a{color:#fff}h1{font-size:15px;margin:0}
+main{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;overflow:hidden}
+#book{position:relative;perspective:2400px}
+.half,.leaf{position:absolute;top:0;height:100%}
+.leaf{transform-style:preserve-3d;z-index:2}
+.face{position:absolute;inset:0;backface-visibility:hidden;background:#fff}
+.face.back{transform:rotateY(180deg)}
+img{display:block;width:100%;height:100%}
+button{padding:8px 18px;border:0;border-radius:6px;cursor:pointer}button:disabled{opacity:.35;cursor:default}
+</style></head><body>
+<header><a href="rules.html">← 자료실</a><h1></h1></header><main><div id="book"></div></main>
+<footer><button id="prev">이전</button><span id="num"></span><button id="next">다음</button></footer>
+<script type="module">
+import {BOOKS} from './library.js';
+const $=s=>document.querySelector(s);
+const b=BOOKS.find(x=>x.id===new URLSearchParams(location.search).get('book'))||BOOKS[0];
+const main=$('main'),book=$('#book'),prev=$('#prev'),next=$('#next'),wide=matchMedia('(min-width:800px)');
+let p=1,busy=false;
+$('h1').textContent=`2027 이천 리그 ${b.cat} 규정`;
+const has=n=>n>=1&&n<=b.pages;
+const img=n=>has(n)?`<img src="assets/rules/${b.id}-${n}.jpg" alt="${n}쪽">`:'';
+// 넓은 화면의 펼침면: [빈칸,1] [2,3] [4,5] …
+const left=q=>q-q%2;
+function size(){
+  const r=(wide.matches?2:1)*595.92/842.88,h=Math.min(main.clientHeight-16,(main.clientWidth-16)/r);
+  book.style.height=h+'px';book.style.width=h*r+'px';
+}
+const half=(n,x,w)=>has(n)?`<div class="half" style="left:${x};width:${w}">${img(n)}</div>`:'';
+function draw(l,r){
+  book.innerHTML=wide.matches?half(l,'0','50%')+half(r,'50%','50%'):half(r,'0','100%');
+}
+function status(){
+  const a=(wide.matches?[left(p),left(p)+1]:[p]).filter(has);
+  $('#num').textContent=`${a.join('–')} / ${b.pages}`;
+  prev.disabled=a[0]===1;next.disabled=a.at(-1)===b.pages;
+}
+function show(){size();wide.matches?draw(left(p),left(p)+1):draw(0,p);status()}
+async function go(d){
+  if(busy||(d<0?prev:next).disabled)return;
+  busy=true;
+  const w=wide.matches,old=p;
+  p=w?Math.max(1,left(old)+2*d):old+d;
+  const ol=left(old),nl=left(p);
+  let front,back,from=0,to=-180,x=w?'50%':'0',origin='left';
+  if(w&&d>0){draw(ol,nl+1);front=ol+1;back=nl}
+  else if(w){draw(nl,ol+1);front=ol;back=nl+1;to=180;x='0';origin='right'}
+  else if(d>0){draw(0,p);front=old}
+  else{draw(0,old);front=p;from=-180;to=0}
+  book.insertAdjacentHTML('beforeend',`<div class="leaf" style="left:${x};width:${w?'50%':'100%'};transform-origin:${origin}"><div class="face">${img(front)}</div><div class="face back">${img(back)}</div></div>`);
+  const leaf=book.lastElementChild;
+  await Promise.all([...book.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
+  await leaf.animate([{transform:`rotateY(${from}deg)`,filter:'brightness(1)'},{filter:'brightness(.85)',offset:.5},{transform:`rotateY(${to}deg)`,filter:'brightness(1)'}],{duration:700,easing:'ease-in-out',fill:'forwards'}).finished;
+  busy=false;show();
+}
+prev.onclick=()=>go(-1);next.onclick=()=>go(1);
+onkeydown=e=>{if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)};
+let sx;main.ontouchstart=e=>sx=e.touches[0].clientX;
+main.ontouchend=e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50)go(d<0?1:-1)};
+onresize=()=>{if(!busy)show()};show();
+</script></body></html>

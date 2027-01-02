@@ -142,7 +142,7 @@ prev.onclick=()=>go(-1);next.onclick=()=>go(1);
 // 표지를 누르면 펼치고, 펼친 뒤에는 누른 쪽으로 넘깁니다.
 book.onclick=e=>{
   if(prev.disabled)return go(1);
-  if(next.disabled)return go(-1);
+  if(next.disabled)return go(-1,1);
   const r=book.getBoundingClientRect();go(e.clientX>r.left+r.width/2?1:-1);
 };
 onkeydown=e=>{if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)};

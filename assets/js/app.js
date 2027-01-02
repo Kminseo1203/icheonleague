@@ -1,3 +1,4 @@
+import {rulesView} from './library.js';
 import './animations.js';
 import './theme.js';
 import './extra.js';
@@ -6,13 +7,12 @@ import {ready,fs,au,db,auth,ADMIN} from './firebase.js';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const REF='https://seoyeongjun658-boop.github.io/Icheon-League2027/';
-const TEAMS=[['신룡즈','증포 & 사동 연합','연두색 조끼','sinryong'],['근결 야구단','이천중 근결 동아리','학교 체육복 (남색)','geungyeol'],['송정중','송정중','미결정','songjeong'],['효양중','효양중 티볼부','미결정','hyoyang']];
+const TEAMS=[['신룡즈','증포 & 사동 연합','연두색 조끼','sinryong'],['근결 야구단','이천중 근결 동아리','학교 체육복 (남색)','geungyeol'],['송정중','송정중','검정색','songjeong'],['효양중','효양중 티볼부','미결정','hyoyang']];
 const names=TEAMS.map(t=>t[0]);
 const S=[['사전 준비','합동 스프링캠프 (효양 피처 부족 대책 결정)','1월 16일'],
-...[['1라운드','슈퍼리그 1차전 (송정 vs 신룡)','2월 20일'],['1라운드','메가리그 1차전 (이천 vs 효양)','2월 21일'],['1라운드','메가리그 2차전','2월 27일'],['1라운드','슈퍼리그 2차전','2월 28일']]];
-for(const [n,d] of [['패자부활전 1','3월 13일'],['플레이오프 1','3월 14일'],['패자부활전 2','3월 20일'],['플레이오프 2','3월 21일'],['패자부활전 3','3월 27일'],['플레이오프 3','3월 28일']])S.push(['2라운드',n+'차전',d]);
-['4월 10일','4월 17일','4월 24일'].forEach((d,i)=>S.push(['3라운드',`와일드카드 ${i+1}차전`,d]));
-['5월 3일','5월 9일','5월 15일','5월 22일','5월 29일'].forEach((d,i)=>S.push(['결승 (5전 3선승)',`이천 시리즈 ${i+1}차전`,d]));
+['1라운드','슈퍼게임 (송정 vs 신룡)','2월 20일'],['1라운드','메가게임 (이천 vs 효양)','2월 21일'],
+['2라운드','플레이오프','3월 6일'],['2라운드','패자 부활전','3월 13일'],['3라운드','와일드카드','3월 27일']];
+['4월 10일','4월 24일','5월 8일'].forEach((d,i)=>S.push(['결승 (3전 2선승)',`이천 시리즈 ${i+1}차전`,d]));
 const SLOTS=['슈퍼 게임: 송정중 vs 신룡즈','메가 게임: 근결 야구단 vs 효양중','플레이오프','패자 부활전','와일드카드','이천 시리즈'];
 const AWARDS=['슈퍼 글러브 투수','슈퍼 글러브 포수','슈퍼 글러브 내야수 1','슈퍼 글러브 내야수 2','슈퍼 글러브 내야수 3','슈퍼 글러브 내야수 4','슈퍼 글러브 외야수 1','슈퍼 글러브 외야수 2','슈퍼 글러브 외야수 3','타율상','출루상','홈런상','최동원상','리그 MVP'];
 const page=document.body.dataset.page;
@@ -71,11 +71,7 @@ const views={
  async bracket(){let out='';for(const [id,t] of [['summer','썸머리그'],['winter','윈터리그']]){const b=await one('bracket_'+id);
   out+=sec(t+' 대진표',table(['경기','팀 A','점수','팀 B','승리'],SLOTS.map((s,i)=>{const m=b['m'+i]||{};return[id==='winter'&&i<2?s.split(':')[0]:s,esc(m.a||'미정'),esc(m.score||'-'),esc(m.b||'미정'),esc(m.win||'미정')]}))+(admin?form('br_'+id,sel('slot',SLOTS.map(s=>s.split(':')[0]))+sel('a',['미정',...names])+input('score','점수 (예: 2:1)','text',10)+sel('b',['미정',...names])+sel('win',['미정',...names])):''));}return out;},
  async teams(){return sec('참가 4개 구단',`<div class="cards">${TEAMS.map(t=>`<article><img src="${['hyoyang','geungyeol'].includes(t[3])?'assets/img/':REF}${t[3]}.png" alt="${t[0]} 로고"><h3>${t[0]}</h3><p>${t[1]}</p><p>유니폼: ${t[2]}</p></article>`).join('')}</div>`);},
- async rules(){const L=(t,a)=>sec(t,`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`);
-  return L('대회 방식',['더블 엘리미네이션/스텝래더 혼합 토너먼트','1라운드: 송정중 vs 신룡즈, 이천중 vs 효양중 (각 2경기)','플레이오프: 1라운드 승자끼리, 패자 부활전: 패자끼리 (3경기)','와일드카드: 플레이오프 패자 vs 패자 부활전 승자 (3경기)','이천 시리즈: 플레이오프 승자 vs 와일드카드 승자 (5전 3선승)'])
-  +L('경기 규칙',['장소: 복하천 야구장 (리틀 규격), 마운드-홈 12m','공인구: BMC 연식구, 나무·카본·알루미늄 배트 허용','정규 5이닝, 연장 최대 2이닝','선발 투수 승리 요건: 3이닝 이상','한 이닝 볼넷 4개 허용 시 이닝 종료 (잔루 승계 없음)','도루 허용'])
-  +L('운영',['심판: 경기가 없는 2팀에서 각 2~3명','트레이드 허용, 팀당 최대 3회','회비: 팀당 10,000원 (총 40,000원). 공, 점수판, 납작 콘, 로진 구매'])
-  +L('시상',['슈퍼 글러브 9명: 부문 3위 이내 선수를 후보로 투표','야수(20타석): 안타, 홈런, 사사구, 도루','투수(20이닝): 탈삼진, 최소 실점, 최소 볼넷, 이닝','인피니티 어워드: 타율상, 출루상, 홈런상, 최동원상 (타자 20타석, 투수 20이닝)','MVP: 위 수상자 중 전체 투표 1위, 동률이면 재투표']);},
+ async rules(){return rulesView()},
  async awards(){const a=await one('awards');return sec('수상 현황',table(['부문','수상자','소속'],AWARDS.map((n,i)=>[n,esc(a['a'+i]?.who||'미확정'),esc(a['a'+i]?.team||'-')]))+(admin?form('award',sel('award',AWARDS)+input('who','수상자 (초기화: 미확정)','text',20)+sel('team',['-',...names])):''));},
  async news(){return ''}, // 뉴스 게시판은 extra.js에서 그립니다.
  async community(){const p=await all('posts');

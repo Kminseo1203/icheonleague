@@ -99,12 +99,7 @@ async function render(){
 }
 $('#site-header').innerHTML=`<div class="topbar"><div class="container"><a href="https://www.instagram.com/2000.league/">인스타그램 @2000.league</a><button id="login">Google 로그인</button></div></div><header class="site-header"><div class="container header-inner"><a class="brand" href="index.html"><img src="assets/img/logo.png" width="36" alt=""><span class="brand-text"><strong>이천 리그</strong><small>ICHEON LEAGUE</small></span></a><nav class="site-nav">${NAV.map(([k,l])=>`<a class="nav-link${k===page?' active':''}" href="${k}.html">${l}</a>`).join('')}</nav></div></header>`;
 $('#site-footer').innerHTML='<footer class="site-footer"><div class="container">© ICHEON LEAGUE</div></footer>';
-// 내용이 짧아도 푸터가 화면 맨 아래에 붙게 합니다.
-document.head.insertAdjacentHTML('beforeend',`<style>body{min-height:100vh;min-height:100dvh;margin:0!important;padding-bottom:0!important}
-#site-footer{position:sticky;top:100vh;top:100dvh;margin:0}
-#site-footer .site-footer{margin-bottom:0;padding-top:22px;padding-bottom:22px}</style>`);
-$('#login').onclick=async()=>{if(!ready)return alert('Firebase 설정 후 사용할 수 있습니다.');
-
+if($('#upcoming'))$('#upcoming').innerHTML=nextGame();
 // 내용이 짧아도 푸터가 화면 맨 아래에 붙게 합니다.
 document.head.insertAdjacentHTML('beforeend',`<style>body{min-height:100vh;min-height:100dvh;margin:0!important;padding-bottom:0!important}
 #site-footer{position:sticky;top:100vh;top:100dvh;margin:0}
@@ -112,6 +107,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>body{min-height:100vh;min-h
 $('#login').onclick=async()=>{if(!ready)return alert('Firebase 설정 후 사용할 수 있습니다.');
   if(!user)return privacy();
   try{await au.signOut(auth)}catch(e){alert('로그아웃하지 못했습니다.')}};
+
 function privacy(){
   if(!$('#pv-style'))document.head.insertAdjacentHTML('beforeend',`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap"><style id="pv-style">
 .pv{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(560px,calc(100% - 32px));height:fit-content;max-height:min(760px,calc(100dvh - 32px));padding:0;border:0;border-radius:16px;overflow:hidden;background:#fff;color:#191f28;font-family:'IBM Plex Sans KR',system-ui,sans-serif;text-align:left;box-shadow:0 24px 64px rgba(2,12,27,.28)}

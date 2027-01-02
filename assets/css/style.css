@@ -174,6 +174,7 @@ ul { list-style: none; }
 .champion-banner .mvp b { font-size: 15px; }
 .champion-banner .mvp span { display: block; font-size: 12px; color: rgba(255, 255, 255, .65); }
 
+
 /* ---------------- 구단 카드 ---------------- */
 .teams-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
 .team-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
@@ -337,3 +338,17 @@ ul { list-style: none; }
  .board .no{display:none}.board .title{grid-column:1/-1}.board .date{text-align:right}
  .data-table{min-width:0!important;font-size:12px}.data-table th,.data-table td{padding:8px 4px!important}
 }
+
+/* 일정표 */
+html body .sch{display:grid;gap:14px;border:0;background:none}
+html body .sch-card{display:grid;grid-template-columns:150px 1fr;background:#fff;border:1px solid #e5e8eb;border-radius:14px;overflow:hidden}
+html body .sch-card h3{display:flex;align-items:center;justify-content:center;margin:0;padding:16px;background:#0b1f4d;color:#fff;font-size:15px;border:0}
+html body .sch-card.final h3{background:#d71f35}
+html body .sch-card ul{margin:0;padding:0;list-style:none;border:0}
+html body .sch-card li{display:flex;align-items:center;gap:20px;padding:16px 22px;border:0;background:none}
+html body .sch-card li+li{border-top:1px solid #eef0f3}
+html body .sch-card time{display:flex!important;flex-direction:row!important;align-items:baseline!important;gap:3px;width:84px;flex:none;font-size:16px;font-weight:700;color:#0b1f4d}
+html body .sch-card time b{order:1;position:static!important;margin:0 0 0 2px!important;font-size:16px!important;line-height:inherit!important;vertical-align:baseline!important}
+html body .sch-card time::after{order:2}
+.sch+p{margin-top:16px;color:#6b7684;font-size:14px}
+@media(max-width:640px){html body .sch-card{grid-template-columns:1fr}html body .sch-card li{gap:12px;padding:14px 16px}}

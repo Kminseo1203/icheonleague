@@ -71,7 +71,7 @@ const views={
   return sec('썸머리그 일정',schedule()+'<p>윈터리그 일정은 추후 확정 예정입니다.</p>')+sec('경기 결과',(admin?form('game',sel('league',['썸머리그','윈터리그','이천 시리즈','친선경기'])+input('date','날짜','date')+sel('away',names)+input('as','원정 점수','number')+sel('home',names)+input('hs','홈 점수','number'),'점수 등록'):'')+scores(games));},
  async bracket(){let out='';for(const [id,t] of [['summer','썸머리그'],['winter','윈터리그']]){const b=await one('bracket_'+id);
   out+=sec(t+' 대진표',table(['경기','팀 A','점수','팀 B','승리'],SLOTS.map((s,i)=>{const m=b['m'+i]||{};return[id==='winter'&&i<2?s.split(':')[0]:s,esc(m.a||'미정'),esc(m.score||'-'),esc(m.b||'미정'),esc(m.win||'미정')]}))+(admin?form('br_'+id,sel('slot',SLOTS.map(s=>s.split(':')[0]))+sel('a',['미정',...names])+input('score','점수 (예: 2:1)','text',10)+sel('b',['미정',...names])+sel('win',['미정',...names])):''));}return out;},
- async teams(){return sec('참가 4개 구단',`<div class="cards">${TEAMS.map(t=>`<article><img src="${['hyoyang','geungyeol','songjeng'].includes(t[3])?'assets/img/':REF}${t[3]}.png" alt="${t[0]} 로고"><h3>${t[0]}</h3><p>${t[1]}</p><p>유니폼: ${t[2]}</p></article>`).join('')}</div>`);},
+ async teams(){return sec('참가 4개 구단',`<div class="cards">${TEAMS.map(t=>`<article><img src="${['hyoyang','geungyeol','songjeong'].includes(t[3])?'assets/img/':REF}${t[3]}.png" alt="${t[0]} 로고"><h3>${t[0]}</h3><p>${t[1]}</p><p>유니폼: ${t[2]}</p></article>`).join('')}</div>`);},
  async rules(){return rulesView()},
  async awards(){const a=await one('awards');return sec('수상 현황',table(['부문','수상자','소속'],AWARDS.map((n,i)=>[n,esc(a['a'+i]?.who||'미확정'),esc(a['a'+i]?.team||'-')]))+(admin?form('award',sel('award',AWARDS)+input('who','수상자 (초기화: 미확정)','text',20)+sel('team',['-',...names])):''));},
  async news(){return ''}, // 뉴스 게시판은 extra.js에서 그립니다.

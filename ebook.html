@@ -30,12 +30,41 @@ const main=$('main'),book=$('#book'),prev=$('#prev'),next=$('#next'),wide=matchM
 const N=16; // 종이 조각 수 (많을수록 부드럽게 휩니다)
 let p=1,busy=false,W=0,H=0;
 $('h1').textContent=`2027 이천 리그 ${b.cat} 규정`;
-const has=n=>n>=1&&n<=b.pages;
-const src=n=>`assets/rules/${b.id}-${n}.jpg`;
+// 본문 뒤에 맺음 면과 뒤표지를 붙입니다. (쪽수가 홀수면 뒤표지만)
+const total=b.pages+(b.pages%2?1:2),extra={};
+const has=n=>n>=1&&n<=total;
+const src=n=>extra[n]||`assets/rules/${b.id}-${n}.jpg`;
+
+const load=u=>{const i=new Image();i.src=u;return i.decode().then(()=>i,()=>null)};
+async function makeEnding(){
+  const [cover,logo]=await Promise.all([load(`assets/rules/${b.id}-1.jpg`),load('assets/img/logo.png')]);
+  const w=1192,h=1686;
+  const page=(bg,paint)=>{const c=document.createElement('canvas');c.width=w;c.height=h;
+    const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,w,h);x.textAlign='center';paint(x);return c.toDataURL('image/jpeg',.92)};
+  const text=(x,t,y,size,color,weight=400)=>{x.fillStyle=color;x.font=`${weight} ${size}px system-ui,sans-serif`;x.fillText(t,w/2,y)};
+  const line=(x,y)=>{x.fillStyle='#d71f35';x.fillRect(w/2-48,y,96,6)};
+  // 뒤표지 색은 앞표지에서 가져옵니다.
+  let navy='#0b1f4d';
+  if(cover){const c=document.createElement('canvas').getContext('2d');c.drawImage(cover,10,10,1,1,0,0,1,1);
+    const [r,g,bl]=c.getImageData(0,0,1,1).data;navy=`rgb(${r},${g},${bl})`}
+  if(!(b.pages%2))extra[b.pages+1]=page('#fff',x=>{
+    if(logo){const lw=240,lh=lw*logo.height/logo.width;x.drawImage(logo,(w-lw)/2,560-lh/2,lw,lh)}
+    text(x,`2027 이천 리그 ${b.cat} 규정`,840,46,'#0b1f4d',700);
+    line(x,890);
+    text(x,'복하천 야구장에서 만나요',980,34,'#6b7684');
+    text(x,'이천 리그  @2000.league',1540,28,'#8b95a1');
+  });
+  extra[total]=page(navy,x=>{
+    // 앞표지의 엠블럼 부분을 작게 다시 씁니다.
+    if(cover)x.drawImage(cover,cover.width*.2,cover.height*.17,cover.width*.6,cover.height*.41,w*.31,h*.33,w*.38,h*.26*1.0);
+    line(x,1090);
+    text(x,'ICHEON LEAGUE',1180,40,'#fff',700);
+  });
+}
 // 펼침면: [빈칸,1] [2,3] [4,5] …
 const left=q=>q-q%2;
 // 표지나 뒤표지 한 장만 있을 때는 책을 옮겨 가운데에 둡니다.
-const shift=q=>!wide.matches?0:q===0?-25:q+1>b.pages?25:0;
+const shift=q=>!wide.matches?0:q===0?-25:q+1>total?25:0;
 
 function size(){
   const r=595.92/842.88,c=wide.matches?2:1;
@@ -53,8 +82,9 @@ function show(){
   wide.matches?draw(q,q+1):draw(0,p);
   book.style.transform=`translateX(${shift(q)}%)`;
   const a=(wide.matches?[q,q+1]:[p]).filter(has);
-  $('#num').textContent=`${a.join('–')} / ${b.pages}`;
-  prev.disabled=a[0]===1;next.disabled=a.at(-1)===b.pages;
+  const inner=a.filter(n=>n<=b.pages);
+  $('#num').textContent=inner.length?`${inner.join('–')} / ${b.pages}`:a.includes(total)&&a.length===1?'뒤표지':'맺음';
+  prev.disabled=a[0]===1;next.disabled=a.at(-1)===total;
 }
 
 // 얇은 조각을 이어 붙인 종이 한 장
@@ -118,5 +148,6 @@ book.onclick=e=>{
 onkeydown=e=>{if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)};
 let sx;main.ontouchstart=e=>sx=e.touches[0].clientX;
 main.ontouchend=e=>{const d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>50)go(d<0?1:-1)};
+await makeEnding();
 onresize=()=>{if(!busy)show()};show();
 </script></body></html>

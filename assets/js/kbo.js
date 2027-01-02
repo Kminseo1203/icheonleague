@@ -102,3 +102,58 @@ function tabs(){
   if(added)pick();
 }
 if(page==='teams'){new MutationObserver(tabs).observe(document.body,{childList:true,subtree:true});tabs()}
+
+// ── 명단은 줄 단위 입력, 라인업은 명단에서 이름 고르기 ──
+// 저장은 extra.js가 하던 그대로(숨긴 칸에 "등번호, 이름, 포지션")입니다.
+if(page==='teams'){
+  document.head.insertAdjacentHTML('beforeend',`<style>
+  body.kbo-on #roster,body.kbo-on #lineup{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;max-width:440px}
+  body.kbo-on #roster textarea{display:none}
+  body.kbo-on .kbo-row{display:grid;grid-template-columns:64px minmax(0,1fr) 110px 36px;gap:6px}
+  body.kbo-on .kbo-row input,body.kbo-on .kbo-row select{width:100%;min-width:0;height:36px}
+  body.kbo-on .kbo-row button,body.kbo-on .kbo-add{border:1px solid #ccc;background:#fff;color:#222;cursor:pointer;height:36px}
+  body.kbo-on #lineup :is(input,select){height:36px}
+  </style>`);
+  const POS=['투수','포수','1루수','2루수','3루수','유격수','좌익수','중견수','우익수','지명타자'];
+  const read=t=>t.split('\n').filter(x=>x.trim()).map(x=>x.split(',').map(s=>s.trim()));
+  function names(){ // 지금 구단 명단을 라인업 이름칸의 선택 목록으로
+    const f=document.querySelector('#roster'),l=document.querySelector('#lineup');if(!f||!l)return;
+    let list=document.querySelector('#kbo-names');
+    if(!list){list=document.createElement('datalist');list.id='kbo-names';document.body.append(list)}
+    list.replaceChildren(...read(f.elements.text.value).map(p=>new Option(p[1])));
+    l.querySelectorAll('input[name^=name]').forEach(i=>i.setAttribute('list','kbo-names'));
+  }
+  function editor(f){
+    const area=f.elements.text,box=document.createElement('div'),add=document.createElement('button');
+    area.required=false;add.type='button';add.className='kbo-add';add.textContent='+ 선수 추가';
+    box.style.cssText='display:grid;gap:6px';
+    const sync=()=>{area.value=[...box.children].map(r=>[...r.querySelectorAll('input,select')].map(e=>e.value.replace(/,/g,' ').trim()))
+      .filter(p=>p[1]).map(p=>p.join(', ')).join('\n');names()};
+    const row=([no='',name='',pos='']=[])=>{
+      const r=document.createElement('div');r.className='kbo-row';
+      r.innerHTML='<input placeholder="번호" inputmode="numeric" maxlength="3" aria-label="등번호"><input placeholder="이름" maxlength="20" aria-label="이름"><select aria-label="포지션"></select><button type="button" aria-label="삭제">×</button>';
+      const [n,m]=r.querySelectorAll('input'),s=r.querySelector('select');
+      s.append(new Option('포지션',''),...[...new Set([...POS,pos].filter(Boolean))].map(p=>new Option(p)));
+      n.value=no;m.value=name;s.value=pos;r.oninput=sync;
+      r.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!e.isComposing)box.appendChild(row()).querySelector('input').focus()}};
+      r.querySelector('button').onclick=()=>{r.remove();if(!box.children.length)box.append(row());sync()};
+      return r;
+    };
+    const load=()=>{const p=read(area.value);box.replaceChildren(...(p.length?p:[[]]).map(row));names()};
+    add.onclick=()=>box.appendChild(row()).querySelector('input').focus();
+    f.elements.team.addEventListener('change',load); // extra.js가 숨긴 칸을 채운 다음에 실행됩니다.
+    area.before(box,add);load();
+  }
+  // 라인업에서 명단의 이름을 고르면 포지션도 맞추고, 겹치면 서로 바꿉니다.
+  document.addEventListener('change',e=>{
+    const m=e.target.name?.match(/^name(\d)$/),l=e.target.form;
+    if(!m||l?.id!=='lineup')return;
+    const p=read(document.querySelector('#roster')?.elements.text.value||'').find(p=>p[1]===e.target.value);
+    if(!p||!POS.includes(p[2]))return;
+    const mine=l.elements['pos'+m[1]],other=[...l.querySelectorAll('select[name^=pos]')].find(s=>s!==mine&&s.value===p[2]);
+    if(other)other.value=mine.value;
+    mine.value=p[2];
+  });
+  const scan=()=>{const f=document.querySelector('#roster:not([data-kbo])');if(f){f.dataset.kbo=1;editor(f);names()}};
+  new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan();
+}

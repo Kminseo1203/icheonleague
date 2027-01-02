@@ -8,7 +8,7 @@ import {ready,fs,au,db,auth,ADMIN} from './firebase.js';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const REF='https://seoyeongjun658-boop.github.io/Icheon-League2027/';
-const TEAMS=[['신룡즈','증포 & 사동 연합','연두색 조끼','sinryong'],['근결 야구단','이천중 근결 동아리','학교 체육복 (남색)','geungyeol'],['송정중','송정중','검정색','songjeong'],['효양중','효양중 티볼부','미결정','hyoyang']];
+const TEAMS=[['신룡즈','증포 & 사동 연합 야구부','연두색 조끼','sinryong'],['이천 근결 야구단','이천중 야구부','학교 체육복 (남색)','geungyeol'],['송정 스카이즈','송정중 야구부','검정색','songjeong'],['효양중','효양중 티볼부','미결정','hyoyang']];
 const names=TEAMS.map(t=>t[0]);
 const S=[['사전 준비','합동 스프링캠프 (효양 피처 부족 대책 결정)','1월 16일'],
 ['1라운드','슈퍼게임 (송정 vs 신룡)','2월 20일'],['1라운드','메가게임 (이천 vs 효양)','2월 21일'],

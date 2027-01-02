@@ -26,3 +26,6 @@ body[data-page="index"]{position:relative;background:#fff}
  [data-page="index"] .site-nav{gap:2px}
  .hero-full .next a{margin-left:0;width:100%;text-align:center}
 }
+
+/* 왼쪽 정렬 */
+html body[data-page=index] .hero-full>.container{max-width:none;margin:0;padding-inline:clamp(20px,3vw,56px)}

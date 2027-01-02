@@ -112,11 +112,11 @@ function bend(strips,t){
   });
 }
 
-async function go(d){
+async function go(d,target){
   if(busy||(d<0?prev:next).disabled)return;
   busy=true;
   const w=wide.matches,old=p;
-  p=w?Math.max(1,left(old)+2*d):old+d;
+  p=target??(w?Math.max(1,left(old)+2*d):old+d);
   const from=left(old),to=left(p),lo=Math.min(from,to),hi=Math.max(from,to);
   const low=Math.min(old,p),high=Math.max(old,p);
   // 넘기기 전에 필요한 쪽을 먼저 불러옵니다.

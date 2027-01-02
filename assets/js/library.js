@@ -6,7 +6,7 @@ export const BOOKS=[
  {id:'award',cat:'시상',pages:4,desc:'슈퍼 글러브, 인피니티 어워드, MVP의 자격과 선정 방법 수록'}];
 let tab='간행물';
 const title=b=>`2027 이천 리그 ${b.cat} 규정`;
-const item=b=>`<li><img src="assets/rules/${b.id}-1.jpg" alt="${title(b)} 표지"><div class="lib-info"><h3><a href="ebook.html?book=${b.id}">${title(b)}</a></h3><p>${b.desc}</p>
+const item=b=>`<li><img data-cover="${b.id}" ${covers[b.id]?`src="${covers[b.id]}"`:''} alt="${title(b)} 표지"><div class="lib-info"><h3><a href="ebook.html?book=${b.id}">${title(b)}</a></h3><p>${b.desc}</p>
 <div class="lib-btns"><a href="assets/rules/${b.id}.pdf" download="${title(b)}.pdf">PDF 다운 ▸</a><a href="ebook.html?book=${b.id}">E-BOOK &gt;</a></div></div></li>`;
 const list=a=>`<ul class="lib-list">${a.map(item).join('')}</ul>`;
 function inner(){
@@ -35,3 +35,23 @@ export function rulesView(){
   return `<div class="lib">${inner()}</div>`;
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-lib]');if(t){tab=t.dataset.lib;document.querySelector('.lib').innerHTML=inner()}});
+
+// 표지는 PDF 첫 쪽을 읽어 그립니다. (한 번 그린 표지는 다시 씁니다)
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/build/';
+const covers={},jobs={};
+async function cover(id){
+  const pdfjs=await import(PDFJS+'pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs';
+  const pdf=await pdfjs.getDocument(`assets/rules/${id}.pdf`).promise;
+  const page=await pdf.getPage(1),v=page.getViewport({scale:320/page.getViewport({scale:1}).width});
+  const c=document.createElement('canvas');c.width=v.width;c.height=v.height;
+  await page.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
+  return covers[id]=c.toDataURL('image/jpeg',.85);
+}
+function paint(){
+  document.querySelectorAll('img[data-cover]:not([src])').forEach(async img=>{
+    const id=img.dataset.cover;
+    try{img.src=await(jobs[id]??=cover(id))}catch(e){console.error(e);delete jobs[id]}
+  });
+}
+new MutationObserver(paint).observe(document.documentElement,{childList:true,subtree:true});

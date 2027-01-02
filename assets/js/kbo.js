@@ -80,7 +80,7 @@ function pick(){
   document.querySelectorAll('.section.kbo-tabbed').forEach(s=>{
     let show=true;
     for(const el of s.children){
-      if(el.matches('.section-head,.kbo-tabs,form'))continue;
+      if(el.matches('.section-head,.kbo-tabs,.kbo-fold,form'))continue;
       if(el.tagName==='H3')show=el.textContent===team;
       el.hidden=!show||el.tagName==='H3';
     }
@@ -156,4 +156,19 @@ if(page==='teams'){
   });
   const scan=()=>{const f=document.querySelector('#roster:not([data-kbo])');if(f){f.dataset.kbo=1;editor(f);names()}};
   new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan();
+}
+
+// 수정 화면은 버튼을 눌렀을 때만 엽니다.
+if(page==='teams'){
+  const fold=()=>document.querySelectorAll('#roster:not([data-fold]),#lineup:not([data-fold])').forEach(f=>{
+    f.dataset.fold=1;
+    const label=f.id==='roster'?'명단 수정':'라인업 수정';
+    const b=document.createElement('button');
+    b.type='button';b.className='btn btn-sm kbo-fold';b.textContent=label;b.style.marginTop='12px';
+    f.style.display='none';
+    // 화면 스타일보다 우선해야 하므로 style.display로 여닫습니다.
+    b.onclick=()=>{const open=f.style.display==='none';f.style.display=open?'':'none';b.textContent=open?'닫기':label};
+    f.before(b);
+  });
+  new MutationObserver(fold).observe(document.body,{childList:true,subtree:true});fold();
 }

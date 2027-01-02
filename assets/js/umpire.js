@@ -3,8 +3,8 @@ import {ready,fs,au,db,auth,ADMIN} from './firebase.js';
 const page=document.body.dataset.page, view=document.querySelector('#view');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TEAMS=['신룡즈','이천 근결 야구단','송정 스카이즈'];
-const seq=(name,n,away,home)=>Array.from({length:n},(_,i)=>({name:`${name} ${i+1}차전`,away,home}));
-const MATCHES=[...seq('슈퍼게임',1,'송정 스카이즈','신룡즈'),...seq('메가게임',1),...seq('플레이오프',1),...seq('패자부활전',1),...seq('와일드카드',1),...seq('이천 시리즈',3),{name:'친선경기'}];
+const seq=(name,n,away,home)=>Array.from({length:n},(_,i)=>({name:name.startsWith('정규리그')?name:`${name} ${i+1}차전`,away,home}));
+const MATCHES=[...seq('정규리그 1경기',1,'송정 스카이즈','신룡즈'),...seq('정규리그 2경기',1,'신룡즈','이천 근결 야구단'),...seq('정규리그 3경기',1,'이천 근결 야구단','송정 스카이즈'),...seq('정규리그 4경기',1,'송정 스카이즈','신룡즈'),...seq('정규리그 5경기',1,'신룡즈','이천 근결 야구단'),...seq('정규리그 6경기',1,'이천 근결 야구단','송정 스카이즈'),...seq('플레이오프',1),...seq('이천 시리즈',3),{name:'친선경기'}];
 if(ready&&['umpire','index'].includes(page)){
   const box=document.createElement('div');box.className=view.className+' ump'+(page==='umpire'?' wide':'');view.before(box);
   const live=fs.doc(db,'site','live');

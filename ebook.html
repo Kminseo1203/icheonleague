@@ -16,7 +16,7 @@ button{padding:8px 18px;border:0;border-radius:6px;cursor:pointer}button:disable
 <header><a href="rules.html">← 자료실</a><h1></h1></header><main><div id="book"></div></main>
 <footer><button id="prev">이전</button><span id="num"></span><button id="next">다음</button></footer>
 <script type="module">
-import {BOOKS} from './library.js';
+import {BOOKS} from './assets/js/library.js';
 const $=s=>document.querySelector(s);
 const b=BOOKS.find(x=>x.id===new URLSearchParams(location.search).get('book'))||BOOKS[0];
 const main=$('main'),book=$('#book'),prev=$('#prev'),next=$('#next'),wide=matchMedia('(min-width:800px)');

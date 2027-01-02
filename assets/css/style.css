@@ -352,3 +352,5 @@ html body .sch-card time b{order:1;position:static!important;margin:0 0 0 2px!im
 html body .sch-card time::after{order:2}
 .sch+p{margin-top:16px;color:#6b7684;font-size:14px}
 @media(max-width:640px){html body .sch-card{grid-template-columns:1fr}html body .sch-card li{gap:12px;padding:14px 16px}}
+
+.lib-tabs button{width:126px;height:40px;border:1px solid #bbb;background:#fff;color:#222;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer}

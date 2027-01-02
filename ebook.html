@@ -33,13 +33,14 @@ const MAX=3; // 최대 확대 배율
 let p=1,busy=false,W=0,H=0,zoom=1;
 $('h1').textContent=`2027 이천 리그 ${b.cat} 규정`;
 // 본문 뒤에 맺음 면과 뒤표지를 붙입니다. (쪽수가 홀수면 뒤표지만)
-const total=b.pages+(b.pages%2?1:2),extra={};
+let total=1; // PDF를 읽은 뒤 정해집니다.
+const extra={};
 const has=n=>n>=1&&n<=total;
-const src=n=>extra[n]||`assets/rules/${b.id}-${n}.jpg`;
+const src=n=>extra[n];
 
 const load=u=>{const i=new Image();i.src=u;return i.decode().then(()=>i,()=>null)};
 async function makeEnding(){
-  const [cover,logo]=await Promise.all([load(`assets/rules/${b.id}-1.jpg`),load('assets/img/logo.png')]);
+  const [cover,logo]=await Promise.all([load(src(1)),load('assets/img/logo.png')]);
   const w=1192,h=1686;
   const page=(bg,paint)=>{const c=document.createElement('canvas');c.width=w;c.height=h;
     const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,w,h);x.textAlign='center';paint(x);return c.toDataURL('image/jpeg',.92)};
@@ -196,6 +197,23 @@ main.onpointerup=e=>{
 };
 main.onpointercancel=e=>pts.delete(e.pointerId);
 onkeydown=e=>{if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)};
+// PDF 한 개를 읽어 쪽마다 그림으로 만듭니다.
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.7.76/';
+async function loadPdf(){
+  const pdfjs=await import(PDFJS+'build/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc=PDFJS+'build/pdf.worker.min.mjs';
+  const pdf=await pdfjs.getDocument({url:`assets/rules/${b.id}.pdf`,cMapUrl:PDFJS+'cmaps/',cMapPacked:true}).promise;
+  b.pages=pdf.numPages;total=b.pages+(b.pages%2?1:2);
+  for(let n=1;n<=b.pages;n++){
+    $('#num').textContent=`불러오는 중 ${n} / ${b.pages}`;
+    const pg=await pdf.getPage(n),v=pg.getViewport({scale:1192/pg.getViewport({scale:1}).width});
+    const c=document.createElement('canvas');c.width=v.width;c.height=v.height;
+    await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;
+    extra[n]=c.toDataURL('image/jpeg',.92);
+  }
+}
+prev.disabled=next.disabled=true; // 다 읽기 전에는 넘기지 않습니다.
+try{await loadPdf()}catch(e){console.error(e);$('#num').textContent='PDF를 불러오지 못했습니다.';throw e}
 await makeEnding();
 onresize=()=>{if(!busy)show()};show();
 </script></body></html>

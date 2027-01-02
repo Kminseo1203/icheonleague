@@ -17,13 +17,28 @@
 <meta name="theme-color" content="#0b1f4d">
 <link rel="icon" href="assets/img/logo.png">
 <link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/home.css">
 </head>
 <body data-page="index">
 <div id="site-header"></div>
-<div class="visual"><div class="container"><p>2027 SUMMER LEAGUE</p><h1>ICHEON LEAGUE</h1><p>이천 리그 공식 홈페이지</p><a class="btn" href="schedule.html">일정 보기</a></div></div>
-<div class="nextbar"><div class="container"><b>개막전</b><span>송정중 VS 신룡즈</span><span>2월 20일 · 복하천 야구장</span></div></div>
+<section class="hero-full">
+  <video src="assets/video/hero.mp4" autoplay muted loop playsinline aria-hidden="true"></video>
+  <div class="container">
+    <p>2027 SUMMER LEAGUE</p>
+    <h1>ICHEON<br>LEAGUE</h1>
+    <div class="upcoming">
+      <h2>UPCOMING!</h2>
+      <div id="upcoming"></div>
+    </div>
+  </div>
+</section>
 <main class="container" id="view"></main>
 <div id="site-footer"></div>
+<script>
+// app.js가 #view에 그린 '다음 경기' 카드를 첫 화면 하단으로 옮깁니다.
+const view=document.querySelector('#view');
+new MutationObserver(()=>{const n=view.querySelector('.next');if(n)document.querySelector('#upcoming').replaceChildren(n)}).observe(view,{childList:true,subtree:true});
+</script>
 <script type="module" src="assets/js/app.js"></script>
 </body>
 </html>
